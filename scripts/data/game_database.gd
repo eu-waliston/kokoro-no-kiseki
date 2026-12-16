@@ -30,7 +30,7 @@ static func enemy_data(enemy_id: String) -> Dictionary:
         "guardian": {"id":"guardian", "name":"Guardião do Santuário", "max_hp":285, "atk":18, "def":12, "exp":260, "mon":180, "weaknesses":["spirit"], "resistances":["fire"], "sprite":"guardian", "boss":true},
         "tide_wisp": {"id":"tide_wisp", "name":"Espírito da Arrebentação", "max_hp":118, "atk":19, "def":9, "exp":74, "mon":36, "weaknesses":["lightning"], "resistances":["water"], "sprite":"wisp", "boss":false},
         "coral_oni": {"id":"coral_oni", "name":"Oni de Coral", "max_hp":185, "atk":23, "def":15, "exp":112, "mon":52, "weaknesses":["lightning"], "resistances":["water"], "sprite":"oni", "boss":false},
-        "ryujin": {"id":"ryujin", "name":"Ryujin, Dragão das Profundezas", "max_hp":920, "atk":31, "def":22, "exp":820, "mon":650, "weaknesses":["lightning"], "resistances":["water","fire"], "sprite":"guardian", "boss":true}
+        "ryujin": {"id":"ryujin", "name":"Ryujin, Dragão das Profundezas", "max_hp":680, "atk":25, "def":18, "exp":680, "mon":500, "weaknesses":["lightning"], "resistances":["water","fire"], "sprite":"guardian", "boss":true}
     }
     if not records.has(enemy_id):
         return {}
