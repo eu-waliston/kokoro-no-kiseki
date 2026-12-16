@@ -75,7 +75,6 @@ var player_is_moving := false
 var player_animation_time := 0.0
 var textures: Dictionary = {}
 var backgrounds: Dictionary = {}
-var music_player: AudioStreamPlayer
 var current_music := ""
 var visual_time := 0.0
 var velocity := Vector2.ZERO
@@ -238,6 +237,8 @@ func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     encounter_cooldown = 2.5
     encounter_roll_timer = 0.0
     var track: String = world_maps.get_music(map_id, _world_flags())
+    if effects_enabled:
+        audio_system.play_sfx("transition")
     _play_music(track)
 
 func _check_encounters() -> void:
