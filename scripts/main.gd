@@ -547,12 +547,16 @@ func _interact_npc(npc_id: String) -> void:
             else:
                 _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
         "sora":
-            if not party.any(func(member): return str(member.get("id", "")) == "sora"):
+            if quests.quests.get("chapter_03_midori", {}).get("status", "") == "completed":
+                _start_dialogue(["O Cristal Midori despertou. As Montanhas Celestiais revelarão a verdade que os guardiões esconderam."], "chapter4_launch")
+            elif not party.any(func(member): return str(member.get("id", "")) == "sora"):
                 _start_dialogue(["Sou Sora, guardião do Bosque de Midori. As raízes perderam sua memória e os espíritos estão se voltando uns contra os outros.", "Encontrem as três sementes antigas. Eu os guiarei até a Raiz Ancestral."], "sora_recruit")
             else:
                 _start_dialogue(["A floresta se lembra de cada passo. As sementes apontam o caminho para a dungeon."], "none")
         "ren":
-            if not party.any(func(member): return str(member.get("id", "")) == "ren"):
+            if quests.quests.get("chapter_04_shiro", {}).get("status", "") == "completed":
+                _start_dialogue(["O Cristal Shiro mostrou a verdade. A última resposta está nas Terras Esquecidas."], "chapter5_launch")
+            elif not party.any(func(member): return str(member.get("id", "")) == "ren"):
                 _start_dialogue(["Sou Ren, monge do último observatório. O Cristal Shiro guarda a verdade sobre os cinco guardiões.", "Acompanhem-me. Não permitirei que a história seja apagada novamente."], "ren_recruit")
             else:
                 _start_dialogue(["Os sinos celestes precisam ressoar juntos. Só então o observatório se abrirá."], "none")
