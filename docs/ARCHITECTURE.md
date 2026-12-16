@@ -21,10 +21,11 @@
 | WorldMapSystem | `scripts/systems/world_map_system.gd` | catálogo de mapas, colisões, NPCs, portais e música |
 | WorldEventSystem | `scripts/systems/world_event_system.gd` | condições e registro de eventos de mundo |
 | ChapterSystem | `scripts/systems/chapter_system.gd` | capítulo atual e histórico narrativo |
+| WorldTransitionSystem | `scripts/systems/world_transition_system.gd` | fade e sincronização da troca de mapas |
 
 ## Fluxo principal
 
-`Main` cria os sistemas em `_ready()`. `WorldMapSystem` carrega as definições JSON em `data/maps/`; `WorldEventSystem` valida eventos por contexto; `ChapterSystem` mantém o progresso narrativo. `GameDatabase` fornece cópias dos templates. `Main` mantém o estado da campanha e passa referências de personagens ao `CombatSystem`; `InventorySystem` e `QuestSystem` alteram seus próprios dados e fornecem métodos de serialização. `SaveSystem` recebe um snapshot composto e o grava em JSON.
+`Main` cria os sistemas em `_ready()`. `WorldMapSystem` carrega as definições JSON em `data/maps/`; `WorldEventSystem` valida eventos por contexto; `ChapterSystem` mantém o progresso narrativo. `WorldTransitionSystem` executa o fade e chama a troca do mapa no ponto central da animação. `GameDatabase` fornece cópias dos templates. `Main` mantém o estado da campanha e passa referências de personagens ao `CombatSystem`; `InventorySystem` e `QuestSystem` alteram seus próprios dados e fornecem métodos de serialização. `SaveSystem` recebe um snapshot composto e o grava em JSON.
 
 ## Persistência
 
