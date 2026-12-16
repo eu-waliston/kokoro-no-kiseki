@@ -1731,11 +1731,11 @@ func _draw_ending() -> void:
         var x := float((i*83)%640)
         var y := float((i*31)%360)
         draw_circle(Vector2(x,y), 2, Color(0.95,0.7,0.78,0.7))
-    _text(Vector2(115, 102), "O PRIMEIRO SELO FOI RESTAURADO", 17, Color(1,0.85,0.65))
-    _text(Vector2(115, 145), "Mas quatro cristais ainda aguardam por seus guardiões.", 11)
-    _text(Vector2(115, 169), "A jornada de Akira está apenas começando.", 11)
+    _text(Vector2(115, 102), "OS CINCO CRISTAIS VOLTARAM A RESPLANDECER", 15, Color(1,0.85,0.65))
+    _text(Vector2(115, 145), "Akira e seus aliados restauraram o equilíbrio entre os mundos.", 10)
+    _text(Vector2(115, 169), "Kage-no-Kami finalmente teve sua história compreendida.", 10)
     _text(Vector2(115, 245), "KOKORO NO KISEKI", 20, Color(0.95,0.78,0.68))
-    _text(Vector2(115, 290), "Esta é a conclusão do prólogo jogável.", 10, Color(0.76,0.8,0.86))
+    _text(Vector2(115, 290), "FIM DA JORNADA PRINCIPAL", 10, Color(0.76,0.8,0.86))
     _text(Vector2(115, 330), "ENTER para voltar ao título", 9, Color(0.84,0.8,0.72))
 
 func _draw_game_over() -> void:
