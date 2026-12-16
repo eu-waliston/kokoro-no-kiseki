@@ -2,6 +2,8 @@
 
 **心の奇跡 · O Milagre do Coração**
 
+<img width="1286" height="730" alt="image" src="https://github.com/user-attachments/assets/d970e19f-6c93-4daf-935c-2861f1831b39" />
+
 Um JRPG independente de fantasia japonesa, com exploração top-down em pixel art e combate clássico por turnos. Esta entrega contém uma **vertical slice jogável**: prólogo narrativo, vila inicial, floresta, santuário, personagens recrutáveis, inimigos, chefe, itens, loja, missões, progressão, música original sintetizada e salvamento local.
 
 > O escopo planejado para o produto final é de 10–20 horas. Esta versão entrega o núcleo jogável e o primeiro arco narrativo, não os cinco capítulos completos nem a quantidade de conteúdo de um RPG comercial final.
