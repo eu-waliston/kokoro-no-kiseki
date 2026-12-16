@@ -48,6 +48,9 @@ func _input(event: InputEvent) -> void:
     elif key_event.keycode == KEY_DOWN or key_event.keycode == KEY_S:
         _move_focus(1)
         get_viewport().set_input_as_handled()
+    elif key_event.keycode == KEY_LEFT or key_event.keycode == KEY_RIGHT:
+        _adjust_focused(-1 if key_event.keycode == KEY_LEFT else 1)
+        get_viewport().set_input_as_handled()
     elif key_event.keycode == KEY_ENTER or key_event.keycode == KEY_KP_ENTER or key_event.keycode == KEY_SPACE:
         _activate_focus()
         get_viewport().set_input_as_handled()
@@ -219,6 +222,7 @@ func _build_settings() -> void:
     )
     content.add_child(volume_slider)
     focusables.append(volume_slider)
+    volume_slider.focus_entered.connect(func(): focus_index = focusables.find(volume_slider))
 
     var fullscreen_toggle := CheckButton.new()
     fullscreen_toggle.text = "Tela cheia"
@@ -231,6 +235,7 @@ func _build_settings() -> void:
     )
     content.add_child(fullscreen_toggle)
     focusables.append(fullscreen_toggle)
+    fullscreen_toggle.focus_entered.connect(func(): focus_index = focusables.find(fullscreen_toggle))
 
     var effects_toggle := CheckButton.new()
     effects_toggle.text = "Efeitos visuais"
@@ -239,6 +244,7 @@ func _build_settings() -> void:
     effects_toggle.toggled.connect(func(enabled: bool): game.effects_enabled = enabled)
     content.add_child(effects_toggle)
     focusables.append(effects_toggle)
+    effects_toggle.focus_entered.connect(func(): focus_index = focusables.find(effects_toggle))
 
     _add_button("Voltar", func(): _show_page("main"))
 
@@ -278,6 +284,7 @@ func _add_button(label: String, callback: Callable) -> void:
     button.pressed.connect(callback)
     content.add_child(button)
     focusables.append(button)
+    button.focus_entered.connect(func(): focus_index = focusables.find(button))
 
 func _panel_style(fill: Color, border: Color, radius: int) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
@@ -301,6 +308,16 @@ func _move_focus(direction: int) -> void:
     focus_index = posmod(focus_index + direction, focusables.size())
     focusables[focus_index].grab_focus()
 
+func _adjust_focused(direction: int) -> void:
+    var focused := get_viewport().gui_get_focus_owner()
+    if focused is HSlider:
+        var slider := focused as HSlider
+        slider.value = clampf(slider.value + slider.step * direction, slider.min_value, slider.max_value)
+    elif focused is CheckButton:
+        var toggle := focused as CheckButton
+        toggle.button_pressed = not toggle.button_pressed
+        toggle.toggled.emit(toggle.button_pressed)
+
 func _activate_focus() -> void:
     if focusables.is_empty():
         return
@@ -308,7 +325,9 @@ func _activate_focus() -> void:
     if focused is Button:
         (focused as Button).emit_signal("pressed")
     elif focused is CheckButton:
-        (focused as CheckButton).button_pressed = not (focused as CheckButton).button_pressed
+        var toggle := focused as CheckButton
+        toggle.button_pressed = not toggle.button_pressed
+        toggle.toggled.emit(toggle.button_pressed)
     elif focused is HSlider:
         var slider := focused as HSlider
         slider.value = minf(slider.max_value, slider.value + slider.step)
