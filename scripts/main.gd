@@ -481,12 +481,12 @@ func _interact_world() -> void:
     _interact_npc(str(npc.id))
 
 func _interact_midori_grove() -> bool:
-    var points := [Vector2(135, 95), Vector2(500, 90), Vector2(320, 270)]
+    var points := [Vector2(135, 95), Vector2(500, 155), Vector2(320, 235)]
     for point in points:
         if player_pos.distance_to(point) < 28.0 and inventory.count("midori_seed") < 3:
             if inventory.add("midori_seed"):
                 quests.add_progress("chapter_03_midori", 1)
-                _show_notice("Semente de Midori recuperado (%d/3)." % inventory.count("midori_seed"))
+                _show_notice("Semente de Midori recuperada (%d/3)." % inventory.count("midori_seed"))
             else:
                 _show_notice("Inventário cheio.")
             return true
@@ -510,7 +510,7 @@ func _interact_kuro_wastes() -> bool:
         if player_pos.distance_to(point) < 28.0 and inventory.count("kuro_memory") < 3:
             if inventory.add("kuro_memory"):
                 quests.add_progress("chapter_05_kuro", 1)
-                _show_notice("Memória recuperado (%d/3)." % inventory.count("kuro_memory"))
+                _show_notice("Memória recuperada (%d/3)." % inventory.count("kuro_memory"))
             else:
                 _show_notice("Inventário cheio.")
             return true
@@ -1319,7 +1319,7 @@ func _draw_world() -> void:
         }
         _text(Vector2(220,18), str(region_names.get(map_id, "YAMATSUKUNI")), 10, Color(0.88,0.88,1.0))
         if map_id == "midori_grove":
-            for point in [Vector2(135,95), Vector2(500,90), Vector2(320,270)]:
+            for point in [Vector2(135,95), Vector2(500,155), Vector2(320,235)]:
                 if inventory.count("midori_seed") < 3:
                     draw_circle(point, 8, Color(0.40,0.95,0.55,0.25))
                     draw_circle(point, 3, Color(0.70,1.0,0.65))
