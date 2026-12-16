@@ -8,7 +8,13 @@ const MAP_FILES := [
     "res://data/maps/shrine.json",
     "res://data/maps/mizuhama.json",
     "res://data/maps/aomi_caves.json",
-    "res://data/maps/undersea_shrine.json"
+    "res://data/maps/undersea_shrine.json",
+    "res://data/maps/midori_grove.json",
+    "res://data/maps/midori_roots.json",
+    "res://data/maps/shiro_peak.json",
+    "res://data/maps/shiro_observatory.json",
+    "res://data/maps/kuro_wastes.json",
+    "res://data/maps/kuro_abyss.json"
 ]
 
 var maps: Dictionary = {}
