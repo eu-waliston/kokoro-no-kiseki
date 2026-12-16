@@ -556,6 +556,7 @@ func _finish_dialogue() -> void:
                 "Ao longe, barcos abandonados balançam numa água estranhamente imóvel.",
                 "Encontre Nami e descubra o que aconteceu com os pescadores."
             ], "chapter2_arrival")
+            return
         "chapter2_arrival":
             mode = "world"
             _show_notice("Capítulo II iniciado: Ecos das Marés.")
@@ -563,6 +564,7 @@ func _finish_dialogue() -> void:
             if not nami_recruited:
                 party.append(Database.character_data("nami"))
                 nami_recruited = true
+                quests.set_progress("chapter_02_tides", 1)
                 _show_notice("Nami entrou para o grupo.")
         "aomi_seal":
             aomi_seal_open = true
@@ -829,7 +831,6 @@ func _finish_battle() -> void:
         if combat.boss_battle and map_id == "undersea_shrine":
             ryujin_defeated = true
             chapter2_stage = 3
-            _change_map("mizuhama", Vector2(320, 220))
             _start_dialogue([
                 "Ryujin ruge uma última vez. A corrente escura se rompe e a água volta a fluir pelo santuário.",
                 "Nami: o oceano está livre. As almas dos pescadores poderão finalmente encontrar o caminho de volta.",
@@ -1185,6 +1186,8 @@ func _draw_hud() -> void:
         _text(Vector2(154, 56), "%d/%d" % [main_member.mp, main_member.max_mp], 7, Color(0.79, 0.86, 1.0))
     _text(Vector2(20, 70), "◈ %d Mon" % inventory.gold, 8, Color(1.0, 0.82, 0.52))
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
+    if chapter_system.current_id == "chapter_02":
+        objective = "Encontre Nami no porto" if chapter2_stage == 1 and not nami_recruited else ("Abra o selo nas Grutas de Aomi" if chapter2_stage == 1 else ("Atravesse o santuário submerso" if chapter2_stage == 2 else "As marés foram restauradas"))
     _panel(Rect2(390, 8, 242, 64), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
     _text(Vector2(403, 21), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
     _text(Vector2(403, 33), chapter_system.get_objective(), 6, Color(0.72, 0.76, 0.82))
