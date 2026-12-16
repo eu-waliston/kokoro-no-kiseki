@@ -1210,11 +1210,18 @@ func _draw_dialogue() -> void:
     elif dialogue_event == "raiden_recruit":
         speaker = "RAIDEN"
         portrait_id = "raiden"
+    elif dialogue_event == "nami_recruit":
+        speaker = "NAMI"
+        portrait_id = "nami"
     var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
         draw_texture_rect(portrait, Rect2(43, 258, 48, 64), false)
+    elif portrait_id == "nami":
+        draw_circle(Vector2(67,273), 15, Color(0.91,0.75,0.65))
+        draw_colored_polygon(PackedVector2Array([Vector2(48,274),Vector2(54,251),Vector2(77,250),Vector2(86,274),Vector2(74,265),Vector2(58,266)]), Color(0.08,0.20,0.28))
+        draw_rect(Rect2(47,288,40,35), Color(0.20,0.63,0.72), true)
     _text(Vector2(112, 261), speaker, 8, Color(1.0, 0.79, 0.58))
     if dialogue_index < dialogue_lines.size():
         var line := dialogue_lines[dialogue_index]
