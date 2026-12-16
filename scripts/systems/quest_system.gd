@@ -45,7 +45,7 @@ func serialize() -> Dictionary:
 
 func deserialize(data: Dictionary) -> void:
     if not data.is_empty():
-        var defaults := quests.duplicate(true)
+        var defaults: Dictionary = quests.duplicate(true)
         quests = data.duplicate(true)
         for quest_id in defaults:
             if not quests.has(quest_id):
