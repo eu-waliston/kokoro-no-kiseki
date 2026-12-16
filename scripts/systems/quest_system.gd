@@ -9,7 +9,8 @@ func _init() -> void:
 func reset() -> void:
     quests = {
         "main_crystal": {"id":"main_crystal", "title":"O Fragmento Desperto", "description":"Converse com Hikari, investigue o fragmento na floresta e purifique o santuário.", "status":"available", "progress":0, "kind":"main"},
-        "sacred_herbs": {"id":"sacred_herbs", "title":"Remédio para a Vila", "description":"Encontre três Ervas Sagradas na Floresta dos Espíritos.", "status":"locked", "progress":0, "target":3, "kind":"side"}
+        "sacred_herbs": {"id":"sacred_herbs", "title":"Remédio para a Vila", "description":"Encontre três Ervas Sagradas na Floresta dos Espíritos.", "status":"locked", "progress":0, "target":3, "kind":"side"},
+        "chapter_02_tides": {"id":"chapter_02_tides", "title":"Ecos das Marés", "description":"Investigue o Porto de Mizuhama, atravesse as Grutas de Aomi e enfrente Ryujin no Santuário Submerso.", "status":"locked", "progress":0, "target":3, "kind":"main"}
     }
 
 func start(quest_id: String) -> void:
@@ -44,4 +45,8 @@ func serialize() -> Dictionary:
 
 func deserialize(data: Dictionary) -> void:
     if not data.is_empty():
+        var defaults := quests.duplicate(true)
         quests = data.duplicate(true)
+        for quest_id in defaults:
+            if not quests.has(quest_id):
+                quests[quest_id] = defaults[quest_id]
