@@ -104,7 +104,7 @@ func _load_assets() -> void:
         var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
-    for sprite_id in ["akira", "hikari", "raiden", "yume", "nami", "oni", "wisp", "guardian", "elder", "merchant"]:
+    for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
     for sprite_id in ["akira", "hikari", "raiden", "yume", "elder", "merchant"]:
         var path := "res://assets/sprites/%s_directional.png" % sprite_id
@@ -562,7 +562,7 @@ func _finish_dialogue() -> void:
             _show_notice("Capítulo II iniciado: Ecos das Marés.")
         "nami_recruit":
             if not nami_recruited:
-                party.append(Database.character_data("nami"))
+                party.insert(mini(2, party.size()), Database.character_data("nami"))
                 nami_recruited = true
                 quests.set_progress("chapter_02_tides", 1)
                 _show_notice("Nami entrou para o grupo.")
