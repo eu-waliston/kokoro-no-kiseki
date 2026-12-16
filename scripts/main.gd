@@ -599,6 +599,26 @@ func _finish_dialogue() -> void:
                 party.append(yume)
                 yume_recruited = true
             _show_notice("+90 Mon, 2 Poções e Yume se juntou ao grupo!")
+        "sea_echoes_start":
+            quests.unlock("sea_echoes")
+            quests.start("sea_echoes")
+            _show_notice("Missão secundária: Ecos na Arrebentação.")
+        "sea_echoes_reward":
+            quests.complete("sea_echoes")
+            inventory.gold += 180
+            inventory.add("tideguard_spear")
+            quests.unlock("coral_memory")
+            _show_notice("Missão concluída! +180 Mon e Lança do Guardião das Marés.")
+        "coral_memory_start":
+            quests.unlock("coral_memory")
+            quests.start("coral_memory")
+            _show_notice("Missão secundária: Memórias de Coral.")
+        "coral_memory_reward":
+            quests.complete("coral_memory")
+            inventory.remove("coral_fragment", 2)
+            inventory.add("ocean_robe")
+            inventory.add("ryujin_scale")
+            _show_notice("Missão concluída! Manto das Profundezas e Escama de Ryujin recebidos.")
         "crystal_found":
             world_events.mark_triggered("forest_crystal")
             crystal_found = true
