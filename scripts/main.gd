@@ -591,12 +591,13 @@ func _handle_combat_input(key: int) -> void:
             var items := _combat_item_ids()
             if sub_index >= 0 and sub_index < items.size():
                 var item_id: String = items[sub_index]
-                var consumed: Dictionary = inventory.consume(item_id)
-                if consumed.ok:
-                    var outcome: Dictionary = combat.apply_item(consumed.data)
+                var item_data: Dictionary = Database.item_data(item_id)
+                var outcome: Dictionary = combat.apply_item(item_data, combat.turn_index)
+                if outcome.ok:
+                    inventory.remove(item_id)
                     _after_combat_action(outcome)
                 else:
-                    _show_notice(consumed.message)
+                    _show_notice(outcome.message)
             menu_page = "battle"
         else:
             match combat_index:
@@ -606,7 +607,8 @@ func _handle_combat_input(key: int) -> void:
                     menu_page = "skills"
                     sub_index = 0
                 2:
-                    _combat_action("guard")                3:
+                    _combat_action("guard")
+                3:
                     menu_page = "items"
                     sub_index = 0
                 4:
@@ -1004,7 +1006,8 @@ func _draw_dialogue() -> void:
         portrait_id = "elder"
     elif dialogue_event == "raiden_recruit":
         speaker = "RAIDEN"
-        portrait_id = "raiden"    var portrait: Texture2D = textures.get(portrait_id)
+        portrait_id = "raiden"
+    var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
