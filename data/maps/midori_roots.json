@@ -1,0 +1,74 @@
+{
+  "id": "midori_roots",
+  "name": "Santuário das Raízes",
+  "background": "",
+  "music": {
+    "default": "aomi"
+  },
+  "theme": "nature_dungeon",
+  "obstacles": [
+    [
+      0,
+      0,
+      640,
+      40
+    ],
+    [
+      65,
+      70,
+      75,
+      45
+    ],
+    [
+      190,
+      65,
+      55,
+      65
+    ],
+    [
+      320,
+      90,
+      55,
+      55
+    ],
+    [
+      455,
+      60,
+      85,
+      55
+    ],
+    [
+      75,
+      270,
+      85,
+      40
+    ],
+    [
+      250,
+      265,
+      65,
+      50
+    ],
+    [
+      465,
+      270,
+      90,
+      40
+    ]
+  ],
+  "npcs": [],
+  "portals": [
+    {
+      "id": "roots_to_grove",
+      "area": [
+        0,
+        130,
+        18,
+        105
+      ],
+      "target": "midori_grove",
+      "spawn_x": 585,
+      "spawn_y": 180
+    }
+  ]
+}
