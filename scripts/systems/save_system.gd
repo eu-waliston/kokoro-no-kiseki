@@ -93,8 +93,12 @@ func _read_save(path: String) -> Dictionary:
     var file := FileAccess.open(path, FileAccess.READ)
     if file == null:
         return {"ok":false, "message":"Falha ao abrir o salvamento."}
-    var parsed = JSON.parse_string(file.get_as_text())
+    var json := JSON.new()
+    var parse_error := json.parse(file.get_as_text())
     file.close()
+    if parse_error != OK:
+        return {"ok":false, "message":"Arquivo de salvamento inválido."}
+    var parsed = json.data
     if typeof(parsed) != TYPE_DICTIONARY:
         return {"ok":false, "message":"Arquivo de salvamento inválido."}
     var version := int(parsed.get("save_version", 0))
