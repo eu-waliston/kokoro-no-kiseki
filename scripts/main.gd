@@ -233,7 +233,6 @@ func _check_encounters() -> void:
         return
     if map_id == "shrine":
         if player_pos.x > 525 and world_events.can_trigger("shrine_guardian", _world_flags()):
-            world_events.mark_triggered("shrine_guardian")
             start_battle(["guardian"], true)
         return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
