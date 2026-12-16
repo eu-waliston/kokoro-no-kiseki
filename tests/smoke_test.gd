@@ -36,6 +36,8 @@ func _run_tests() -> void:
     var first_action: Dictionary = combat.perform("attack", 0)
     assert(first_action.ok, "O ataque básico deve ser executado.")
 
+    assert(combat.events.size() > 0 and combat.events[0].side == "enemy", "O ataque deve gerar evento visual.")
+
     var skill_party := Database.starting_party()
     var skill_combat = Combat.new()
     skill_combat.start(skill_party, [Database.enemy_data("oni")])

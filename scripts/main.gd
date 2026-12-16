@@ -10,6 +10,9 @@ const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
 
 const WORLD_SPEED := 118.0
+const RUN_MULTIPLIER := 1.5
+const ACCELERATION := 900.0
+const TEXT_SPEED := 55.0
 const VIEW_SIZE := Vector2(640, 360)
 
 var inventory
@@ -54,6 +57,11 @@ var backgrounds: Dictionary = {}
 var music_player: AudioStreamPlayer
 var current_music := ""
 var visual_time := 0.0
+var velocity := Vector2.ZERO
+var dialogue_reveal := 0.0
+var combat_fx: Array = []
+var shake_time := 0.0
+var effects_enabled := true
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -75,10 +83,16 @@ func _load_assets() -> void:
     backgrounds["shrine"] = load("res://assets/backgrounds/shrine.png")
     for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
-    akira_directional_sheet = load("res://assets/sprites/akira_directional.png") as Texture2D
+    if ResourceLoader.exists("res://assets/sprites/akira_directional.png"):
+        akira_directional_sheet = load("res://assets/sprites/akira_directional.png") as Texture2D
 
 func _process(delta: float) -> void:
     visual_time += delta
+    dialogue_reveal += delta * TEXT_SPEED
+    shake_time = maxf(0.0, shake_time - delta)
+    for fx in combat_fx:
+        fx.age += delta
+    combat_fx = combat_fx.filter(func(fx): return fx.age < 0.9)
     if notice_timer > 0.0:
         notice_timer -= delta
         if notice_timer <= 0.0:
@@ -89,6 +103,7 @@ func _process(delta: float) -> void:
         _update_world(delta)
     else:
         player_is_moving = false
+        velocity = Vector2.ZERO
     queue_redraw()
 
 func _update_world(delta: float) -> void:
@@ -98,21 +113,35 @@ func _update_world(delta: float) -> void:
     if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): direction.x += 1.0
     if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): direction.y -= 1.0
     if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): direction.y += 1.0
-    if direction.length() > 0.0:
+    var running := Input.is_key_pressed(KEY_SHIFT)
+    if direction != Vector2.ZERO:
         direction = direction.normalized()
         if abs(direction.x) > abs(direction.y):
             player_facing = "right" if direction.x > 0 else "left"
         else:
             player_facing = "down" if direction.y > 0 else "up"
-        var next_pos := player_pos + direction * WORLD_SPEED * delta
-        if not _is_blocked(next_pos):
-            player_pos = next_pos
-            player_is_moving = true
-            player_animation_time += delta
-        else:
-            player_animation_time = 0.0
+    var target_velocity := direction * WORLD_SPEED * (RUN_MULTIPLIER if running else 1.0)
+    velocity = velocity.move_toward(target_velocity, ACCELERATION * delta)
+    var before := player_pos
+    # Um eixo por vez: o personagem desliza junto aos obstáculos em vez de travar.
+    var step_x := Vector2(velocity.x * delta, 0)
+    var step_y := Vector2(0, velocity.y * delta)
+    if not _is_blocked(player_pos + step_x):
+        player_pos += step_x
+    else:
+        velocity.x = 0.0
+    if not _is_blocked(player_pos + step_y):
+        player_pos += step_y
+    else:
+        velocity.y = 0.0
+    var moved := player_pos.distance_to(before)
+    if moved > 0.01:
+        player_is_moving = true
+        player_animation_time += moved / WORLD_SPEED  # animação segue a velocidade real
         _check_portals()
         _check_encounters()
+    else:
+        player_animation_time = 0.0
 
 func _is_blocked(pos: Vector2) -> bool:
     if pos.x < 12 or pos.x > 628 or pos.y < 25 or pos.y > 344:
@@ -147,6 +176,7 @@ func _check_portals() -> void:
 func _change_map(new_map: String, spawn: Vector2) -> void:
     map_id = new_map
     player_pos = spawn
+    velocity = Vector2.ZERO
     encounter_cooldown = 2.5
     encounter_roll_timer = 0.0
     match map_id:
@@ -353,7 +383,7 @@ func _interact_npc(npc_id: String) -> void:
                     "Os espíritos estão inquietos. Precisamos investigar o fragmento que apareceu na floresta.",
                     "Não vou deixar você enfrentar isso sozinho. Minha energia espiritual pode ajudar."
                 ], "hikari_intro")
-            elif quest_stage == 2:
+            elif quest_stage == 2 and boss_defeated:
                 _start_dialogue([
                     "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",
                     "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
@@ -387,17 +417,18 @@ func _start_dialogue(lines: Array, event_id: String) -> void:
     for line in lines:
         dialogue_lines.append(str(line))
     dialogue_index = 0
+    dialogue_reveal = 0.0
     dialogue_event = event_id
     mode = "dialogue"
 
 func _handle_dialogue_input(key: int) -> void:
     if key != KEY_ENTER and key != KEY_SPACE and key != KEY_E:
         return
+    if dialogue_index < dialogue_lines.size() and dialogue_reveal < dialogue_lines[dialogue_index].length():
+        dialogue_reveal = dialogue_lines[dialogue_index].length()
+        return
     dialogue_index += 1
-
-    #if dialogue_index < dialogue_lines.size():
-    #    dialogue_reveal = 0.0
-    
+    dialogue_reveal = 0.0
     if dialogue_index >= dialogue_lines.size():
         _finish_dialogue()
 
@@ -445,7 +476,7 @@ func _handle_menu_input(key: int) -> void:
         mode = "world"
         return
     var max_index := 0
-    if menu_page == "pause": max_index = 3
+    if menu_page == "pause": max_index = 4
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
     elif menu_page == "quests": max_index = max(0, quests.quests.size() - 1)
     elif menu_page == "party": max_index = max(0, party.size() - 1)
@@ -464,6 +495,8 @@ func _handle_menu_input(key: int) -> void:
                 2:
                     _restore_menu_page("party")
                 3:
+                    effects_enabled = not effects_enabled
+                4:
                     mode = "title"
         elif menu_page == "inventory":
             var ids: Array = inventory.items.keys()
@@ -585,6 +618,7 @@ func _after_combat_action(outcome: Dictionary) -> void:
     if not outcome.get("ok", false):
         _show_notice(str(outcome.get("message", "Ação inválida.")))
         return
+    _spawn_combat_fx()
     if combat.is_over():
         mode = "combat_end"
         battle_reward = {"result":combat.result}
@@ -592,7 +626,36 @@ func _after_combat_action(outcome: Dictionary) -> void:
             _play_music("boss" if combat.boss_battle else "battle")
         return
     combat_index = 0
-    target_index = 0
+    var alive: Array = combat.living_enemies()
+    if not alive.has(target_index) and not alive.is_empty():
+        target_index = alive[0]
+
+func _spawn_combat_fx() -> void:
+    combat_fx.clear()
+    for i in range(combat.events.size()):
+        var fx: Dictionary = combat.events[i].duplicate()
+        # contra-ataques aparecem depois do golpe do jogador
+        fx.age = -0.35 if fx.counter else 0.0
+        combat_fx.append(fx)
+    if effects_enabled and not combat_fx.is_empty():
+        shake_time = 0.18
+
+func _draw_combat_fx() -> void:
+    var stacked := {}
+    for fx in combat_fx:
+        if fx.age < 0.0:
+            continue
+        var is_party: bool = fx.side == "party"
+        var x: float = (78.0 if is_party else 420.0) + float(fx.index) * 82.0
+        var key := "%s%d" % [fx.side, fx.index]
+        var row: int = stacked.get(key, 0)
+        stacked[key] = row + 1
+        var damage: bool = fx.amount < 0
+        var color := Color(1.0, 0.55, 0.45) if damage else Color(0.55, 1.0, 0.65)
+        if effects_enabled and damage and fx.age < 0.2:
+            draw_circle(Vector2(x, 148), 14.0 + fx.age * 80.0, Color(1, 0.95, 0.8, 0.45 - fx.age * 2.0))
+        var rise: float = fx.age * 24.0 if effects_enabled else 0.0
+        _text(Vector2(x - 10, 122 - rise - row * 14), ("-%d" if damage else "+%d") % absi(fx.amount), 14, color)
 
 func _current_active_party() -> Array:
     var active: Array = []
@@ -617,6 +680,7 @@ func start_battle(enemy_ids: Array, boss: bool = false) -> void:
     menu_page = "battle"
     combat_index = 0
     target_index = 0
+    combat_fx.clear()
     mode = "combat"
     _play_music("boss" if boss else "battle")
 
@@ -895,7 +959,7 @@ func _draw_hud() -> void:
     _text(Vector2(403, 40), objective, 9, Color(0.97, 0.90, 0.78))
     draw_rect(Rect2(8, 332, 624, 20), Color(0.018, 0.025, 0.045, 0.82), true)
     draw_line(Vector2(8, 332), Vector2(632, 332), Color(0.70, 0.53, 0.42, 0.42), 1.0)
-    _text(Vector2(17, 346), "E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
+    _text(Vector2(17, 346), "SHIFT correr   E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
 
 func _draw_dialogue() -> void:
     _panel(Rect2(22, 238, 596, 110), Color(0.025, 0.035, 0.075, 0.98), Color(0.88, 0.69, 0.47))
@@ -918,15 +982,17 @@ func _draw_dialogue() -> void:
     _text(Vector2(112, 261), speaker, 8, Color(1.0, 0.79, 0.58))
     if dialogue_index < dialogue_lines.size():
         var line := dialogue_lines[dialogue_index]
+        var shown := int(dialogue_reveal)
         var split_at := 68
         if line.length() > split_at:
             var word_break := line.rfind(" ", split_at)
             if word_break > 30:
                 split_at = word_break
-            _text(Vector2(112, 285), line.substr(0, split_at), 10, Color(0.96, 0.94, 0.88))
-            _text(Vector2(112, 304), line.substr(split_at).strip_edges(), 10, Color(0.96, 0.94, 0.88))
+            _text(Vector2(112, 285), line.substr(0, mini(shown, split_at)), 10, Color(0.96, 0.94, 0.88))
+            if shown > split_at:
+                _text(Vector2(112, 304), line.substr(split_at, shown - split_at).strip_edges(), 10, Color(0.96, 0.94, 0.88))
         else:
-            _text(Vector2(112, 291), line, 10, Color(0.96, 0.94, 0.88))
+            _text(Vector2(112, 291), line.substr(0, shown), 10, Color(0.96, 0.94, 0.88))
     _text(Vector2(500, 334), "ENTER / E  ▶", 8, Color(0.94, 0.78, 0.55))
 
 func _draw_menu() -> void:
@@ -934,7 +1000,7 @@ func _draw_menu() -> void:
     var heading := menu_page.to_upper()
     _text(Vector2(116, 70), heading, 15, Color(1.0,0.84,0.61))
     if menu_page == "pause":
-        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Sair para o título"]
+        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Sair para o título"]
         for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
     elif menu_page == "inventory":
         var ids: Array = inventory.items.keys()
@@ -964,6 +1030,8 @@ func _draw_combat() -> void:
     for foe in combat.enemies:
         if bool(foe.get("boss", false)):
             is_boss = true
+    if effects_enabled and shake_time > 0.0:
+        draw_set_transform(Vector2(sin(visual_time * 90.0), cos(visual_time * 70.0)) * shake_time * 14.0)
     VisualFX.draw_battle_backdrop(self, visual_time, is_boss)
     draw_rect(Rect2(0, 205, 640, 155), Color(0.025, 0.035, 0.06, 0.94), true)
     draw_line(Vector2(0, 205), Vector2(640, 205), Color(0.72, 0.50, 0.47, 0.35), 1.0)
@@ -988,6 +1056,8 @@ func _draw_combat() -> void:
             )
         elif portrait != null:
             draw_texture_rect(portrait, Rect2(x - 21, y - 54, 42, 56), false)
+        if i == combat.turn_index and mode == "combat":
+            _text(Vector2(x - 5, 92), "▼", 11, Color(1.0, 0.86, 0.4))
         _text(Vector2(x - 25, 188), str(member.get("name", "")), 7, Color(0.85, 0.90, 0.93))
     for i in range(combat.enemies.size()):
         var enemy: Dictionary = combat.enemies[i]
@@ -1003,10 +1073,15 @@ func _draw_combat() -> void:
         ]), Color(0.01, 0.012, 0.025, 0.62))
         if tex != null:
             draw_texture_rect(tex, Rect2(Vector2(x, sprite_y) - sprite_size * 0.5, sprite_size), false)
+        if i == target_index and int(enemy.hp) > 0 and mode == "combat":
+            draw_arc(Vector2(x, 169), 26.0 * enemy_scale, 0.0, TAU, 32, Color(1.0, 0.86, 0.4), 1.5)
+            _text(Vector2(x - 5, 76), "▼", 11, Color(1.0, 0.86, 0.4))
         _text(Vector2(x - 35, 88), str(enemy.name), 7, Color(1.0, 0.84, 0.79))
         var bar_w := 56.0
         draw_rect(Rect2(x - 28, 96, bar_w, 5), Color(0.18, 0.08, 0.11), true)
         draw_rect(Rect2(x - 27, 97, (bar_w - 2.0) * clampf(float(enemy.hp) / maxf(1.0, float(enemy.max_hp)), 0.0, 1.0), 3), Color(0.84, 0.26, 0.34), true)
+    draw_set_transform(Vector2.ZERO)
+    _draw_combat_fx()
     _panel(Rect2(12, 226, 300, 122), Color(0.025, 0.035, 0.075, 0.98), Color(0.79, 0.65, 0.43))
     _text(Vector2(27, 246), "GRUPO", 9, Color(1, 0.84, 0.61))
     for i in range(min(3, party.size())):

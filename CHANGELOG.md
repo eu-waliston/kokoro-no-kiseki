@@ -1,5 +1,12 @@
 # Changelog
 
+## Não lançado
+
+- V1.3: aceleração curta, corrida com Shift, deslizamento em obstáculos.
+- V1.4: números de dano/cura, impacto, tremor, marcador de turno e de alvo; opção para desligar efeitos.
+- V1.7: texto de diálogo progressivo.
+- Correção: o final não pode mais ser acionado sem derrotar o guardião.
+
 ## 0.1.0 — Vertical Slice
 
 - Projeto Godot 4 configurado para PC e renderer Compatibility.
