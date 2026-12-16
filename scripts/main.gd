@@ -1,0 +1,943 @@
+extends Node2D
+
+const Database = preload("res://scripts/data/game_database.gd")
+
+const InventoryScript = preload("res://scripts/systems/inventory_system.gd")
+const QuestScript = preload("res://scripts/systems/quest_system.gd")
+const CombatScript = preload("res://scripts/systems/combat_system.gd")
+const SaveScript = preload("res://scripts/systems/save_system.gd")
+
+const WORLD_SPEED := 118.0
+const VIEW_SIZE := Vector2(640, 360)
+
+var inventory
+var quests
+var combat
+var save_system
+var party: Array = []
+var mode := "title"
+var menu_page := "pause"
+var menu_index := 0
+var title_index := 0
+var combat_index := 0
+var sub_index := 0
+var target_index := 0
+var map_id := "village"
+var player_pos := Vector2(320, 245)
+var player_facing := "down"
+var dialogue_lines: Array[String] = []
+var dialogue_index := 0
+var dialogue_event := ""
+var notice := ""
+var notice_timer := 0.0
+var encounter_cooldown := 3.0
+var encounter_roll_timer := 0.0
+var play_time := 0.0
+var quest_stage := 0
+var crystal_found := false
+var boss_defeated := false
+var raiden_recruited := false
+var yume_recruited := false
+var side_quest_started := false
+var collected_herbs: Array[Vector2] = [Vector2(135, 86), Vector2(270, 245), Vector2(500, 80)]
+var shop_stock: Array = []
+var selected_shop_item := 0
+var battle_reward := {}
+var player_sprite: Texture2D
+var textures: Dictionary = {}
+var backgrounds: Dictionary = {}
+var music_player: AudioStreamPlayer
+var current_music := ""
+var rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+    rng.randomize()
+    inventory = InventoryScript.new()
+    quests = QuestScript.new()
+    combat = CombatScript.new()
+    save_system = SaveScript.new()
+    _load_assets()
+    music_player = AudioStreamPlayer.new()
+    music_player.bus = "Master"
+    music_player.volume_db = -9.0
+    add_child(music_player)
+    queue_redraw()
+
+func _load_assets() -> void:
+    backgrounds["village"] = load("res://assets/backgrounds/village.png")
+    backgrounds["forest"] = load("res://assets/backgrounds/forest.png")
+    backgrounds["shrine"] = load("res://assets/backgrounds/shrine.png")
+    for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
+        textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
+
+func _process(delta: float) -> void:
+    if notice_timer > 0.0:
+        notice_timer -= delta
+        if notice_timer <= 0.0:
+            notice = ""
+    if mode == "world":
+        play_time += delta
+        encounter_cooldown = max(0.0, encounter_cooldown - delta)
+        _update_world(delta)
+    queue_redraw()
+
+func _update_world(delta: float) -> void:
+    var direction := Vector2.ZERO
+    if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): direction.x -= 1.0
+    if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): direction.x += 1.0
+    if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP): direction.y -= 1.0
+    if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN): direction.y += 1.0
+    if direction.length() > 0.0:
+        direction = direction.normalized()
+        if abs(direction.x) > abs(direction.y):
+            player_facing = "right" if direction.x > 0 else "left"
+        else:
+            player_facing = "down" if direction.y > 0 else "up"
+        var next_pos := player_pos + direction * WORLD_SPEED * delta
+        if not _is_blocked(next_pos):
+            player_pos = next_pos
+        _check_portals()
+        _check_encounters()
+
+func _is_blocked(pos: Vector2) -> bool:
+    if pos.x < 12 or pos.x > 628 or pos.y < 25 or pos.y > 344:
+        return true
+    if map_id == "village":
+        if Rect2(21, 24, 85, 58).has_point(pos) or Rect2(212, 20, 67, 70).has_point(pos) or Rect2(242, 108, 60, 55).has_point(pos):
+            return true
+        if Rect2(150, 12, 45, 62).has_point(pos):
+            return true
+    elif map_id == "forest":
+        if Rect2(5, 5, 45, 40).has_point(pos) or Rect2(255, 8, 53, 43).has_point(pos):
+            return true
+    elif map_id == "shrine":
+        if Rect2(34, 20, 24, 115).has_point(pos) or Rect2(280, 20, 24, 115).has_point(pos):
+            return true
+    return false
+
+func _check_portals() -> void:
+    if map_id == "village" and player_pos.x > 610 and player_pos.y > 130 and player_pos.y < 235:
+        _change_map("forest", Vector2(35, 180))
+    elif map_id == "forest" and player_pos.x < 20:
+        _change_map("village", Vector2(585, 180))
+    elif map_id == "forest" and player_pos.x > 610 and player_pos.y > 110 and player_pos.y < 225:
+        if crystal_found:
+            _change_map("shrine", Vector2(75, 180))
+        else:
+            player_pos.x = 600
+            _show_notice("O caminho está selado. O fragmento precisa despertar.")
+    elif map_id == "shrine" and player_pos.x < 20:
+        _change_map("forest", Vector2(580, 180))
+
+func _change_map(new_map: String, spawn: Vector2) -> void:
+    map_id = new_map
+    player_pos = spawn
+    encounter_cooldown = 2.5
+    encounter_roll_timer = 0.0
+    match map_id:
+        "village": _play_music("village")
+        "forest": _play_music("forest")
+        "shrine": _play_music("boss" if not boss_defeated else "forest")
+
+func _check_encounters() -> void:
+    if mode != "world":
+        return
+    if map_id == "shrine":
+        if player_pos.x > 525 and not boss_defeated and quest_stage >= 2:
+            start_battle(["guardian"], true)
+        return
+    if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
+        return
+    encounter_roll_timer += get_process_delta_time()
+    if encounter_roll_timer < 1.6:
+        return
+    encounter_roll_timer = 0.0
+    if rng.randf() < 0.22:
+        encounter_cooldown = 10.0
+        var group := ["wisp", "oni"] if rng.randf() < 0.55 else ["oni"]
+        start_battle(group)
+
+func _play_music(track: String) -> void:
+    if current_music == track or music_player == null:
+        return
+    var paths := {
+        "village":"res://assets/audio/village_theme.wav",
+        "forest":"res://assets/audio/forest_theme.wav",
+        "battle":"res://assets/audio/battle_theme.wav",
+        "boss":"res://assets/audio/boss_theme.wav"
+    }
+    if not paths.has(track):
+        return
+    var stream = load(paths[track])
+    if stream is AudioStreamWAV:
+        stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+        stream.loop_end = int(stream.data.size() / 2)
+    music_player.stop()
+    music_player.stream = stream
+    music_player.play()
+    current_music = track
+
+func _unhandled_input(event: InputEvent) -> void:
+    if not (event is InputEventKey):
+        return
+    var key_event := event as InputEventKey
+    if not key_event.pressed or key_event.echo:
+        return
+    var key := key_event.keycode
+    match mode:
+        "title": _handle_title_input(key)
+        "world": _handle_world_input(key)
+        "dialogue": _handle_dialogue_input(key)
+        "menu": _handle_menu_input(key)
+        "combat": _handle_combat_input(key)
+        "combat_end":
+            if key == KEY_ENTER or key == KEY_SPACE:
+                _finish_battle()
+        "shop": _handle_shop_input(key)
+        "ending", "credits":
+            if key == KEY_ENTER or key == KEY_SPACE:
+                mode = "title"
+                title_index = 0
+        "game_over":
+            if key == KEY_ENTER or key == KEY_SPACE:
+                _recover_party()
+                _change_map("village", Vector2(320, 245))
+                mode = "world"
+                _show_notice("O grupo foi resgatado. O progresso permanece.")
+    queue_redraw()
+
+func _handle_title_input(key: int) -> void:
+    if key == KEY_UP or key == KEY_W:
+        title_index = max(0, title_index - 1)
+    elif key == KEY_DOWN or key == KEY_S:
+        title_index = min(2, title_index + 1)
+    elif key == KEY_ENTER or key == KEY_SPACE:
+        if title_index == 0:
+            _new_game()
+        elif title_index == 1:
+            var loaded: Dictionary = save_system.load_slot(1)
+            if loaded.ok:
+                _restore_game(loaded.data)
+                mode = "world"
+                _show_notice("Campanha carregada.")
+            else:
+                _show_notice(loaded.message)
+        else:
+            mode = "credits"
+
+func _new_game() -> void:
+    party = Database.starting_party()
+    inventory = InventoryScript.new()
+    inventory.gold = 80
+    inventory.add("healing_potion", 3)
+    inventory.add("spirit_herb", 2)
+    quests = QuestScript.new()
+    combat = CombatScript.new()
+    map_id = "village"
+    player_pos = Vector2(320, 245)
+    quest_stage = 0
+    crystal_found = false
+    boss_defeated = false
+    raiden_recruited = false
+    yume_recruited = false
+    side_quest_started = false
+    collected_herbs = [Vector2(135, 86), Vector2(270, 245), Vector2(500, 80)]
+    play_time = 0.0
+    _change_map("village", player_pos)
+    mode = "world"
+    _start_dialogue([
+        "Yamatsukuni, uma terra onde o mundo dos vivos toca o mundo dos espíritos.",
+        "Há séculos, cinco cristais mantêm essa fronteira em equilíbrio.",
+        "Mas, nesta noite, algo antigo voltou a se mover..."
+    ], "intro")
+
+func _handle_world_input(key: int) -> void:
+    match key:
+        KEY_E, KEY_ENTER, KEY_SPACE:
+            _interact_world()
+        KEY_ESCAPE:
+            mode = "menu"
+            menu_page = "pause"
+            menu_index = 0
+        KEY_I:
+            mode = "menu"
+            menu_page = "inventory"
+            menu_index = 0
+        KEY_Q:
+            mode = "menu"
+            menu_page = "quests"
+            menu_index = 0
+        KEY_C:
+            mode = "menu"
+            menu_page = "party"
+            menu_index = 0
+        KEY_F5:
+            _save_game()
+        KEY_F9:
+            var loaded: Dictionary = save_system.load_slot(1)
+            if loaded.ok:
+                _restore_game(loaded.data)
+                mode = "world"
+                _show_notice("Campanha carregada.")
+            else:
+                _show_notice(loaded.message)
+
+func _interact_world() -> void:
+    if map_id == "forest":
+        for i in range(collected_herbs.size()):
+            if player_pos.distance_to(collected_herbs[i]) < 27:
+                if inventory.add("sacred_herb"):
+                    collected_herbs.remove_at(i)
+                    quests.add_progress("sacred_herbs", 1)
+                    _show_notice("Erva Sagrada coletada (%d/3)." % inventory.count("sacred_herb"))
+                else:
+                    _show_notice("Inventário cheio.")
+                return
+        if not crystal_found and player_pos.distance_to(Vector2(492, 83)) < 42:
+            _start_dialogue([
+                "Um fragmento rubro pulsa entre as raízes de uma árvore antiga.",
+                "Ao tocá-lo, Akira ouve uma voz: 'O primeiro selo despertou. Procure o santuário.'",
+                "O caminho a leste se abriu. Algo está esperando do outro lado."
+            ], "crystal_found")
+            return
+    var npc := _nearest_npc()
+    if npc.is_empty():
+        _show_notice("Não há nada para interagir aqui.")
+        return
+    _interact_npc(str(npc.id))
+
+func _nearest_npc() -> Dictionary:
+    var npcs := _get_npcs()
+    var nearest := {}
+    var best := 38.0
+    for npc in npcs:
+        var distance := player_pos.distance_to(npc.pos)
+        if distance < best:
+            best = distance
+            nearest = npc
+    return nearest
+
+func _get_npcs() -> Array:
+    if map_id == "village":
+        return [
+            {"id":"hikari", "pos":Vector2(335, 192), "sprite":"hikari", "name":"Hikari"},
+            {"id":"elder", "pos":Vector2(190, 127), "sprite":"elder", "name":"Ancião"},
+            {"id":"merchant", "pos":Vector2(454, 240), "sprite":"merchant", "name":"Mercador"}
+        ]
+    if map_id == "shrine":
+        if not raiden_recruited:
+            return [{"id":"raiden", "pos":Vector2(178, 145), "sprite":"raiden", "name":"Raiden"}]
+    return []
+
+func _interact_npc(npc_id: String) -> void:
+    match npc_id:
+        "hikari":
+            if quest_stage == 0:
+                _start_dialogue([
+                    "Akira... você também sentiu aquela presença? O cristal do santuário está enfraquecendo.",
+                    "Os espíritos estão inquietos. Precisamos investigar o fragmento que apareceu na floresta.",
+                    "Não vou deixar você enfrentar isso sozinho. Minha energia espiritual pode ajudar."
+                ], "hikari_intro")
+            elif quest_stage == 2:
+                _start_dialogue([
+                    "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",
+                    "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
+                    "Nossa jornada atravessará Yamatsukuni. Ainda há quatro selos esperando por nós."
+                ], "ending")
+            else:
+                _start_dialogue(["Os cristais estão conectados. Precisamos entender o que os está corrompendo.", "A floresta ainda guarda respostas, Akira."], "none")
+        "elder":
+            if not side_quest_started:
+                _start_dialogue([
+                    "Viajantes, a floresta está tomada por espíritos inquietos.",
+                    "Preciso de três Ervas Sagradas para preparar um remédio para os moradores feridos.",
+                    "Tragam-nas até mim e a vila reconhecerá sua ajuda."
+                ], "elder_start")
+            elif inventory.count("sacred_herb") >= 3:
+                _start_dialogue(["Vocês encontraram as três ervas! A vila agradece. Aceitem esta recompensa.", "Uma pequena raposa espiritual apareceu perto do santuário. Talvez ela queira acompanhá-los."], "elder_reward")
+            else:
+                _start_dialogue(["Ainda precisamos de três Ervas Sagradas. Vocês encontraram %d." % inventory.count("sacred_herb")], "none")
+        "merchant":
+            mode = "shop"
+            shop_stock = Database.shop_stock()
+            selected_shop_item = 0
+        "raiden":
+            _start_dialogue([
+                "Finalmente alguém abriu a cela. Sou Raiden, ronin sem clã.",
+                "O guardião corrompeu este santuário. Vou lutar ao lado de vocês até que isso termine."
+            ], "raiden_recruit")
+
+func _start_dialogue(lines: Array, event_id: String) -> void:
+    dialogue_lines.clear()
+    for line in lines:
+        dialogue_lines.append(str(line))
+    dialogue_index = 0
+    dialogue_event = event_id
+    mode = "dialogue"
+
+func _handle_dialogue_input(key: int) -> void:
+    if key != KEY_ENTER and key != KEY_SPACE and key != KEY_E:
+        return
+    dialogue_index += 1
+    if dialogue_index >= dialogue_lines.size():
+        _finish_dialogue()
+
+func _finish_dialogue() -> void:
+    match dialogue_event:
+        "hikari_intro":
+            quest_stage = 1
+            quests.start("main_crystal")
+            _show_notice("Nova missão: O Fragmento Desperto.")
+        "elder_start":
+            side_quest_started = true
+            quests.unlock("sacred_herbs")
+            quests.start("sacred_herbs")
+            _show_notice("Missão secundária adicionada.")
+        "elder_reward":
+            quests.complete("sacred_herbs")
+            inventory.remove("sacred_herb", 3)
+            inventory.gold += 90
+            inventory.add("healing_potion", 2)
+            if not yume_recruited:
+                var yume: Dictionary = Database.character_data("yume")
+                party.append(yume)
+                yume_recruited = true
+            _show_notice("+90 Mon, 2 Poções e Yume se juntou ao grupo!")
+        "crystal_found":
+            crystal_found = true
+            quest_stage = 2
+            quests.set_progress("main_crystal", 1)
+            _show_notice("O caminho para o Santuário foi aberto.")
+        "raiden_recruit":
+            if not raiden_recruited:
+                party.append(Database.character_data("raiden"))
+                raiden_recruited = true
+                _show_notice("Raiden entrou para o grupo.")
+        "ending":
+            quests.complete("main_crystal")
+            mode = "ending"
+            _play_music("village")
+            return
+    dialogue_event = ""
+    mode = "world"
+
+func _handle_menu_input(key: int) -> void:
+    if key == KEY_ESCAPE:
+        mode = "world"
+        return
+    var max_index := 0
+    if menu_page == "pause": max_index = 3
+    elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
+    elif menu_page == "quests": max_index = max(0, quests.quests.size() - 1)
+    elif menu_page == "party": max_index = max(0, party.size() - 1)
+    if key == KEY_UP or key == KEY_W:
+        menu_index = max(0, menu_index - 1)
+    elif key == KEY_DOWN or key == KEY_S:
+        menu_index = min(max_index, menu_index + 1)
+    elif key == KEY_ENTER or key == KEY_SPACE:
+        if menu_page == "pause":
+            match menu_index:
+                0:
+                    mode = "world"
+                1:
+                    _save_game()
+                    mode = "world"
+                2:
+                    _restore_menu_page("party")
+                3:
+                    mode = "title"
+        elif menu_page == "inventory":
+            var ids: Array = inventory.items.keys()
+            if menu_index < ids.size():
+                var item_id: String = str(ids[menu_index])
+                var item_data: Dictionary = Database.item_data(item_id)
+                if item_data.get("type", "") in ["weapon", "armor", "accessory"]:
+                    if target_index < party.size():
+                        var equipped: Dictionary = inventory.equip_item(item_id, party[target_index])
+                        _show_notice(equipped.message)
+                else:
+                    var used: Dictionary = inventory.consume(item_id)
+                    if used.ok:
+                        _use_item_outside_battle(used.data, target_index)
+                        _show_notice(used.message)
+        elif menu_page == "party":
+            if menu_index < party.size():
+                target_index = menu_index
+                menu_page = "inventory"
+                menu_index = 0
+
+func _restore_menu_page(page: String) -> void:
+    menu_page = page
+    menu_index = 0
+
+func _handle_shop_input(key: int) -> void:
+    if key == KEY_ESCAPE:
+        mode = "world"
+    elif key == KEY_UP or key == KEY_W:
+        selected_shop_item = max(0, selected_shop_item - 1)
+    elif key == KEY_DOWN or key == KEY_S:
+        selected_shop_item = min(shop_stock.size() - 1, selected_shop_item + 1)
+    elif key == KEY_ENTER or key == KEY_SPACE:
+        if selected_shop_item >= 0 and selected_shop_item < shop_stock.size():
+            var result: Dictionary = inventory.purchase(str(shop_stock[selected_shop_item]))
+            _show_notice(result.message)
+
+func _use_item_outside_battle(data: Dictionary, member_index: int = 0) -> void:
+    if party.is_empty(): return
+    var safe_index := clampi(member_index, 0, party.size() - 1)
+    var target: Dictionary = party[safe_index]
+    target.hp = min(int(target.max_hp), int(target.hp) + int(data.get("hp", 0)))
+    target.mp = min(int(target.max_mp), int(target.mp) + int(data.get("mp", 0)))
+
+func _handle_combat_input(key: int) -> void:
+    if key == KEY_UP or key == KEY_W:
+        if menu_page == "skills" or menu_page == "items":
+            sub_index = max(0, sub_index - 1)
+        else:
+            combat_index = max(0, combat_index - 1)
+    elif key == KEY_DOWN or key == KEY_S:
+        if menu_page == "skills":
+            sub_index = min(max(0, _current_skills().size() - 1), sub_index + 1)
+        elif menu_page == "items":
+            sub_index = min(max(0, _combat_item_ids().size() - 1), sub_index + 1)
+        else:
+            combat_index = min(5, combat_index + 1)
+    elif key == KEY_LEFT or key == KEY_A:
+        target_index = max(0, target_index - 1)
+    elif key == KEY_RIGHT or key == KEY_D:
+        target_index = min(combat.enemies.size() - 1, target_index + 1)
+    elif key == KEY_ESCAPE:
+        if menu_page == "skills" or menu_page == "items": menu_page = "battle"
+    elif key == KEY_ENTER or key == KEY_SPACE:
+        if menu_page == "skills":
+            var skills := _current_skills()
+            if sub_index >= 0 and sub_index < skills.size():
+                _combat_action("skill", 0, str(skills[sub_index]))
+            menu_page = "battle"
+        elif menu_page == "items":
+            var items := _combat_item_ids()
+            if sub_index >= 0 and sub_index < items.size():
+                var item_id: String = items[sub_index]
+                var consumed: Dictionary = inventory.consume(item_id)
+                if consumed.ok:
+                    var outcome: Dictionary = combat.apply_item(consumed.data)
+                    _after_combat_action(outcome)
+                else:
+                    _show_notice(consumed.message)
+            menu_page = "battle"
+        else:
+            match combat_index:
+                0:
+                    _combat_action("attack")
+                1:
+                    menu_page = "skills"
+                    sub_index = 0
+                2:
+                    _combat_action("guard")
+                3:
+                    menu_page = "items"
+                    sub_index = 0
+                4:
+                    _combat_action("sync")
+                5:
+                    _combat_action("run")
+
+func _current_skills() -> Array:
+    var actor: Dictionary = combat.current_actor()
+    return actor.get("skills", []) if not actor.is_empty() else []
+
+func _combat_item_ids() -> Array:
+    var result: Array = []
+    for item_id in inventory.items.keys():
+        var data: Dictionary = Database.item_data(str(item_id))
+        if data.get("type", "") == "consumable":
+            result.append(str(item_id))
+    return result
+
+func _combat_action(action: String, target: int = -1, skill_id: String = "") -> void:
+    var chosen_target := target_index if target < 0 else target
+    var outcome: Dictionary = combat.perform(action, chosen_target, skill_id)
+    if not outcome.ok:
+        _show_notice(outcome.message)
+        return
+    _after_combat_action(outcome)
+
+func _after_combat_action(outcome: Dictionary) -> void:
+    if not outcome.get("ok", false):
+        _show_notice(str(outcome.get("message", "Ação inválida.")))
+        return
+    if combat.is_over():
+        mode = "combat_end"
+        battle_reward = {"result":combat.result}
+        if combat.result == "victory":
+            _play_music("boss" if combat.boss_battle else "battle")
+        return
+    combat_index = 0
+    target_index = 0
+
+func _current_active_party() -> Array:
+    var active: Array = []
+    for member in party:
+        if int(member.hp) > 0 and active.size() < 3:
+            active.append(member)
+    if active.size() < 3:
+        for member in party:
+            if not active.has(member) and active.size() < 3:
+                active.append(member)
+    return active
+
+func start_battle(enemy_ids: Array, boss: bool = false) -> void:
+    if mode == "combat" or mode == "combat_end": return
+    var encounter: Array = []
+    for enemy_id in enemy_ids:
+        var enemy: Dictionary = Database.enemy_data(str(enemy_id))
+        if not enemy.is_empty(): encounter.append(enemy)
+    if encounter.is_empty(): return
+    # Keep all recruited characters available; living party members act in initiative order.
+    combat.start(_current_active_party(), encounter, boss)
+    menu_page = "battle"
+    combat_index = 0
+    target_index = 0
+    mode = "combat"
+    _play_music("boss" if boss else "battle")
+
+func _finish_battle() -> void:
+    if combat.result == "victory":
+        var total_exp := 0
+        var total_gold := 0
+        for enemy in combat.enemies:
+            total_exp += int(enemy.get("exp", 0))
+            total_gold += int(enemy.get("mon", 0))
+        inventory.gold += total_gold
+        _grant_experience(total_exp)
+        if rng.randf() < 0.35:
+            inventory.add("healing_potion")
+        if combat.boss_battle:
+            boss_defeated = true
+            quest_stage = 2
+            _change_map("forest", Vector2(560, 180))
+            _start_dialogue([
+                "O Guardião do Santuário cai de joelhos. A corrupção se desfaz como fumaça.",
+                "O cristal rubro recupera seu brilho, mas uma sombra distante responde ao chamado.",
+                "Hikari: precisamos voltar à vila. Há algo que você precisa saber sobre os outros cristais."
+            ], "boss_after")
+        else:
+            mode = "world"
+            _play_music("forest" if map_id == "forest" else "village")
+            _show_notice("Vitória! +%d EXP e +%d Mon." % [total_exp, total_gold])
+    elif combat.result == "escaped":
+        mode = "world"
+        _play_music("forest" if map_id == "forest" else "village")
+    else:
+        mode = "game_over"
+    if combat.boss_battle and combat.result == "victory":
+        dialogue_event = "boss_after"
+    battle_reward.clear()
+
+func _grant_experience(amount: int) -> void:
+    for member in party:
+        if int(member.hp) <= 0:
+            continue
+        member.exp = int(member.get("exp", 0)) + amount
+        while int(member.exp) >= _exp_to_next(int(member.level)) and int(member.level) < 40:
+            member.exp = int(member.exp) - _exp_to_next(int(member.level))
+            member.level = int(member.level) + 1
+            member.max_hp = int(member.max_hp) + 12
+            member.max_mp = int(member.max_mp) + 5
+            member.atk = int(member.atk) + 2
+            member.def = int(member.def) + 1
+            member.matk = int(member.matk) + 2
+            member.mdef = int(member.mdef) + 1
+            member.spd = int(member.spd) + 1
+            member.hp = member.max_hp
+            member.mp = member.max_mp
+            _show_notice("%s alcançou o nível %d!" % [member.name, member.level])
+
+func _exp_to_next(level: int) -> int:
+    return 80 + level * 45
+
+func _recover_party() -> void:
+    for member in party:
+        member.hp = max(1, int(int(member.max_hp) / 2))
+        member.mp = max(1, int(int(member.max_mp) / 2))
+
+func _save_game() -> void:
+    var payload := {
+        "party":party,
+        "inventory":inventory.serialize(),
+        "quests":quests.serialize(),
+        "map_id":map_id,
+        "player_pos":{"x":player_pos.x, "y":player_pos.y},
+        "quest_stage":quest_stage,
+        "crystal_found":crystal_found,
+        "boss_defeated":boss_defeated,
+        "raiden_recruited":raiden_recruited,
+        "yume_recruited":yume_recruited,
+        "side_quest_started":side_quest_started,
+        "collected_herbs":_herb_positions_to_data(),
+        "play_time":play_time
+    }
+    var result: Dictionary = save_system.save_slot(1, payload)
+    _show_notice(result.message)
+
+func _herb_positions_to_data() -> Array:
+    var result: Array = []
+    for pos in collected_herbs:
+        result.append({"x":pos.x, "y":pos.y})
+    return result
+
+func _restore_game(data: Dictionary) -> void:
+    party = data.get("party", Database.starting_party()).duplicate(true)
+    inventory = InventoryScript.new()
+    inventory.deserialize(data.get("inventory", {}))
+    quests = QuestScript.new()
+    quests.deserialize(data.get("quests", {}))
+    map_id = str(data.get("map_id", "village"))
+    var p: Dictionary = data.get("player_pos", {"x":320, "y":245})
+    player_pos = Vector2(float(p.get("x", 320)), float(p.get("y", 245)))
+    quest_stage = int(data.get("quest_stage", 0))
+    crystal_found = bool(data.get("crystal_found", false))
+    boss_defeated = bool(data.get("boss_defeated", false))
+    raiden_recruited = bool(data.get("raiden_recruited", false))
+    yume_recruited = bool(data.get("yume_recruited", false))
+    side_quest_started = bool(data.get("side_quest_started", false))
+    collected_herbs.clear()
+    for point in data.get("collected_herbs", []):
+        collected_herbs.append(Vector2(float(point.get("x", 0)), float(point.get("y", 0))))
+    play_time = float(data.get("play_time", 0.0))
+    _play_music(map_id if map_id != "shrine" else "boss")
+
+func _show_notice(message: String) -> void:
+    notice = message
+    notice_timer = 3.0
+
+func _draw() -> void:
+    draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.055, 0.055, 0.09), true)
+    match mode:
+        "title": _draw_title()
+        "world": _draw_world()
+        "dialogue":
+            _draw_world()
+            _draw_dialogue()
+        "menu":
+            _draw_world()
+            _draw_menu()
+        "combat":
+            _draw_combat()
+        "combat_end":
+            _draw_combat()
+            _draw_combat_end()
+        "shop":
+            _draw_world()
+            _draw_shop()
+        "ending": _draw_ending()
+        "game_over": _draw_game_over()
+        "credits": _draw_credits()
+
+func _text(pos: Vector2, value: String, size: int = 12, color: Color = Color(0.94, 0.91, 0.84)) -> void:
+    draw_string(ThemeDB.fallback_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+func _panel(rect: Rect2, fill: Color = Color(0.07, 0.08, 0.13, 0.96), border: Color = Color(0.76, 0.62, 0.39)) -> void:
+    draw_rect(rect, fill, true)
+    draw_rect(rect, border, false, 2.0)
+
+func _draw_title() -> void:
+    draw_rect(Rect2(0, 0, 640, 360), Color(0.035, 0.035, 0.07), true)
+    # moon and distant ridge
+    draw_circle(Vector2(485, 82), 38, Color(0.88, 0.76, 0.74, 0.9))
+    draw_circle(Vector2(498, 70), 37, Color(0.035, 0.035, 0.07))
+    draw_colored_polygon(PackedVector2Array([Vector2(0,245),Vector2(110,150),Vector2(190,215),Vector2(290,130),Vector2(400,225),Vector2(505,155),Vector2(640,245),Vector2(640,360),Vector2(0,360)]), Color(0.12,0.17,0.22))
+    for i in range(24):
+        var x := float((i * 73) % 640)
+        var y := float(245 + (i * 19) % 100)
+        draw_circle(Vector2(x,y), 1.5, Color(0.93,0.7,0.77,0.6))
+    _text(Vector2(76, 100), "心の奇跡", 29, Color(0.98,0.83,0.69))
+    _text(Vector2(78, 133), "KOKORO NO KISEKI", 19, Color(0.97,0.91,0.8))
+    _text(Vector2(80, 155), "O MILAGRE DO CORAÇÃO", 9, Color(0.74,0.72,0.76))
+    var labels := ["Nova Jornada", "Continuar", "Créditos"]
+    for i in range(labels.size()):
+        var col := Color(1.0,0.82,0.55) if i == title_index else Color(0.76,0.78,0.82)
+        _text(Vector2(92, 220 + i * 25), ("▶ " if i == title_index else "   ") + labels[i], 13, col)
+    _text(Vector2(80, 337), "WASD / SETAS  •  ENTER CONFIRMA", 9, Color(0.65,0.68,0.73))
+
+func _draw_world() -> void:
+    var bg: Texture2D = backgrounds.get(map_id)
+    if bg != null:
+        draw_texture_rect(bg, Rect2(0,0,640,360), false)
+    if map_id == "village":
+        _draw_entity(Vector2(335,192), "hikari", "Hikari")
+        _draw_entity(Vector2(190,127), "elder", "Ancião")
+        _draw_entity(Vector2(454,240), "merchant", "Mercador")
+        _text(Vector2(250,18), "VILA DE SAKURA", 10, Color(1.0,0.87,0.67))
+        _text(Vector2(579,160), "FLORESTA →", 8, Color(0.98,0.88,0.66))
+    elif map_id == "forest":
+        for herb in collected_herbs:
+            draw_circle(herb, 7, Color(0.54,0.9,0.58,0.3))
+            draw_circle(herb, 3, Color(0.78,1.0,0.66))
+        if not crystal_found:
+            draw_circle(Vector2(492,83), 16, Color(0.77,0.35,0.9,0.25))
+            draw_colored_polygon(PackedVector2Array([Vector2(492,65),Vector2(502,78),Vector2(499,94),Vector2(485,94),Vector2(481,78)]), Color(0.77,0.4,0.95))
+        _text(Vector2(230,18), "FLORESTA DOS ESPÍRITOS", 10, Color(0.85,1.0,0.84))
+        if crystal_found: _text(Vector2(540,160), "SANTUÁRIO →", 8, Color(1.0,0.84,0.66))
+    elif map_id == "shrine":
+        if not raiden_recruited:
+            _draw_entity(Vector2(178,145), "raiden", "Raiden")
+        _text(Vector2(245,18), "SANTUÁRIO ANTIGO", 10, Color(0.92,0.82,1.0))
+        if not boss_defeated:
+            _text(Vector2(270,295), "O guardião aguarda no altar...", 9, Color(0.93,0.75,1.0))
+    _draw_entity(player_pos, "akira", "")
+    _draw_hud()
+    if notice != "":
+        _panel(Rect2(112, 12, 416, 30), Color(0.04,0.05,0.09,0.9), Color(0.72,0.61,0.44))
+        _text(Vector2(124,32), notice, 10, Color(1.0,0.9,0.72))
+
+func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
+    var texture: Texture2D = textures.get(sprite_id)
+    if texture != null:
+        draw_texture_rect(texture, Rect2(pos.x-18, pos.y-46, 36, 48), false)
+    if name != "":
+        _text(Vector2(pos.x-24, pos.y-43), name, 8, Color(1.0,0.93,0.79))
+
+func _draw_hud() -> void:
+    _panel(Rect2(8, 8, 190, 54), Color(0.035,0.045,0.065,0.88), Color(0.72,0.61,0.44))
+    var main_member: Dictionary = party[0] if not party.is_empty() else {}
+    if not main_member.is_empty():
+        _text(Vector2(18,25), "%s  Nv.%d" % [main_member.name, main_member.level], 10)
+        _text(Vector2(18,40), "HP %d/%d  MP %d/%d" % [main_member.hp, main_member.max_hp, main_member.mp, main_member.max_mp], 9, Color(0.78,0.91,0.88))
+    _text(Vector2(18,54), "%d Mon" % inventory.gold, 8, Color(0.98,0.82,0.48))
+    var objective := "Objetivo: falar com Hikari" if quest_stage == 0 else ("Objetivo: encontrar o fragmento" if quest_stage == 1 else ("Objetivo: purificar o santuário" if not boss_defeated else "Objetivo: retornar a Hikari"))
+    _panel(Rect2(360, 8, 272, 34), Color(0.035,0.045,0.065,0.88), Color(0.72,0.61,0.44))
+    _text(Vector2(370,29), objective, 9, Color(0.95,0.88,0.74))
+    _text(Vector2(15,350), "E interagir  •  I itens  Q missões  C grupo  ESC menu  F5 salvar", 8, Color(0.93,0.91,0.85))
+
+func _draw_dialogue() -> void:
+    _panel(Rect2(24, 244, 592, 104), Color(0.035,0.045,0.08,0.97), Color(0.83,0.68,0.43))
+    if dialogue_index < dialogue_lines.size():
+        var line := dialogue_lines[dialogue_index]
+        _text(Vector2(42, 278), line, 11, Color(0.96,0.93,0.86))
+    _text(Vector2(492, 330), "ENTER / E  ▶", 9, Color(0.94,0.78,0.53))
+
+func _draw_menu() -> void:
+    _panel(Rect2(92, 42, 456, 276), Color(0.035,0.045,0.08,0.98), Color(0.83,0.68,0.43))
+    var heading := menu_page.to_upper()
+    _text(Vector2(116, 70), heading, 15, Color(1.0,0.84,0.61))
+    if menu_page == "pause":
+        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Sair para o título"]
+        for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+    elif menu_page == "inventory":
+        var ids: Array = inventory.items.keys()
+        if target_index < party.size():
+            _text(Vector2(120, 91), "Usando ou equipando em: %s" % party[target_index].name, 8, Color(0.7,0.86,0.83))
+        if ids.is_empty(): _text(Vector2(120,115), "Inventário vazio.", 11)
+        for i in range(ids.size()):
+            var data: Dictionary = Database.item_data(str(ids[i]))
+            _text(Vector2(120, 110+i*25), ("▶ " if i==menu_index else "  ")+"%s  x%d" % [data.get("name",ids[i]), inventory.count(str(ids[i]))], 10, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+            if i==menu_index: _text(Vector2(120, 280), str(data.get("description", "")), 9, Color(0.7,0.85,0.86))
+    elif menu_page == "quests":
+        var values: Array = quests.quests.values()
+        for i in range(values.size()):
+            var q: Dictionary = values[i]
+            _text(Vector2(120, 112+i*55), ("▶ " if i==menu_index else "  ")+str(q.title), 11, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+            _text(Vector2(140, 130+i*55), "%s • %s" % [q.status, q.description], 8, Color(0.72,0.78,0.82))
+    elif menu_page == "party":
+        for i in range(party.size()):
+            var member: Dictionary = party[i]
+            _text(Vector2(120, 112+i*38), ("▶ " if i==menu_index else "  ")+"%s • %s • Nv.%d" % [member.name, member.role, member.level], 10, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+            _text(Vector2(145, 128+i*38), "HP %d/%d  MP %d/%d  ATK %d  DEF %d" % [member.hp, member.max_hp, member.mp, member.max_mp, member.atk, member.def], 8, Color(0.72,0.86,0.82))
+    _text(Vector2(116, 302), "↑↓ navegar  ENTER selecionar  ESC voltar", 9, Color(0.71,0.73,0.79))
+
+func _draw_combat() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.045,0.045,0.085), true)
+    draw_rect(Rect2(0,0,640,218), Color(0.11,0.12,0.18), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,202),Vector2(150,150),Vector2(320,200),Vector2(480,146),Vector2(640,195),Vector2(640,230),Vector2(0,230)]), Color(0.18,0.2,0.24))
+    for i in range(combat.enemies.size()):
+        var enemy: Dictionary = combat.enemies[i]
+        var x := 420.0 + float(i)*82.0
+        var tex: Texture2D = textures.get(str(enemy.get("sprite", "oni")))
+        if tex != null:
+            draw_texture_rect(tex, Rect2(x-24, 94, 48, 48), false)
+        _text(Vector2(x-30,86), str(enemy.name), 8, Color(1.0,0.84,0.78))
+        var bar_w := 50.0
+        draw_rect(Rect2(x-25,148,bar_w,5), Color(0.2,0.14,0.16), true)
+        draw_rect(Rect2(x-25,148,bar_w*float(enemy.hp)/max(1.0,float(enemy.max_hp)),5), Color(0.76,0.24,0.29), true)
+    _panel(Rect2(12, 226, 300, 122), Color(0.035,0.045,0.08,0.98), Color(0.79,0.65,0.43))
+    _text(Vector2(27,246), "GRUPO", 10, Color(1,0.84,0.61))
+    for i in range(min(3, party.size())):
+        var member: Dictionary = party[i]
+        var y := 266 + i*25
+        _text(Vector2(27,y), "%s  Nv.%d" % [member.name, member.level], 9)
+        _text(Vector2(155,y), "HP %d/%d" % [member.hp, member.max_hp], 8, Color(0.68,0.91,0.78))
+        _text(Vector2(235,y), "MP %d" % member.mp, 8, Color(0.7,0.82,1.0))
+    _panel(Rect2(326, 226, 302, 122), Color(0.035,0.045,0.08,0.98), Color(0.79,0.65,0.43))
+    if menu_page == "battle":
+        var actor: Dictionary = combat.current_actor()
+        _text(Vector2(340,246), "TURNO: %s" % actor.get("name", "-"), 10, Color(1,0.84,0.61))
+        var opts := ["Ataque", "Habilidade", "Defender", "Item", "Sincronia (%d%%)" % combat.sync_meter, "Fugir"]
+        for i in range(opts.size()):
+            var x := 342.0 if i < 3 else 488.0
+            var y := 270.0 + float(i % 3)*22.0
+            _text(Vector2(x,y), ("▶ " if i==combat_index else "  ")+opts[i], 9, Color(1,0.86,0.65) if i==combat_index else Color(0.82,0.84,0.89))
+    elif menu_page == "skills":
+        _text(Vector2(340,246), "HABILIDADES", 10, Color(1,0.84,0.61))
+        var skills := _current_skills()
+        for i in range(skills.size()):
+            var data: Dictionary = Database.skill_data(str(skills[i]))
+            _text(Vector2(344, 270+i*18), ("▶ " if i==sub_index else "  ")+"%s  MP %d" % [data.get("name","?"), data.get("cost",0)], 9, Color(1,0.86,0.65) if i==sub_index else Color(0.82,0.84,0.89))
+    elif menu_page == "items":
+        _text(Vector2(340,246), "ITENS DE COMBATE", 10, Color(1,0.84,0.61))
+        var ids := _combat_item_ids()
+        for i in range(ids.size()):
+            var data: Dictionary = Database.item_data(str(ids[i]))
+            _text(Vector2(344, 270+i*18), ("▶ " if i==sub_index else "  ")+"%s x%d" % [data.get("name",ids[i]), inventory.count(str(ids[i]))], 9, Color(1,0.86,0.65) if i==sub_index else Color(0.82,0.84,0.89))
+    var recent: Array = combat.log.slice(max(0, combat.log.size()-2), combat.log.size())
+    if not recent.is_empty():
+        _text(Vector2(18, 210), str(recent[recent.size()-1]), 8, Color(0.94,0.86,0.78))
+
+func _draw_combat_end() -> void:
+    _panel(Rect2(170, 118, 300, 116), Color(0.025,0.035,0.06,0.98), Color(0.85,0.7,0.46))
+    var title := "VITÓRIA" if combat.result == "victory" else ("RECUO" if combat.result == "escaped" else "DERROTA")
+    _text(Vector2(250, 153), title, 22, Color(1.0,0.84,0.6))
+    _text(Vector2(207, 184), "A batalha terminou.", 10)
+    _text(Vector2(225, 215), "ENTER para continuar", 9, Color(0.8,0.83,0.88))
+
+func _draw_shop() -> void:
+    _panel(Rect2(115, 38, 410, 284), Color(0.035,0.045,0.08,0.98), Color(0.83,0.68,0.43))
+    _text(Vector2(140, 68), "MERCADOR DA VILA", 15, Color(1,0.84,0.61))
+    _text(Vector2(140, 88), "Mon: %d" % inventory.gold, 9, Color(0.98,0.82,0.48))
+    for i in range(shop_stock.size()):
+        var item: Dictionary = Database.item_data(str(shop_stock[i]))
+        _text(Vector2(150, 125+i*36), ("▶ " if i==selected_shop_item else "  ")+"%s  •  %d Mon" % [item.name, item.price], 10, Color(1,0.86,0.65) if i==selected_shop_item else Color(0.83,0.84,0.88))
+    _text(Vector2(140, 290), "↑↓ escolher  ENTER comprar  ESC sair", 9, Color(0.71,0.73,0.79))
+
+func _draw_ending() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.04,0.045,0.09), true)
+    draw_circle(Vector2(510,82), 42, Color(0.85,0.68,0.72,0.8))
+    for i in range(36):
+        var x := float((i*83)%640)
+        var y := float((i*31)%360)
+        draw_circle(Vector2(x,y), 2, Color(0.95,0.7,0.78,0.7))
+    _text(Vector2(115, 102), "O PRIMEIRO SELO FOI RESTAURADO", 17, Color(1,0.85,0.65))
+    _text(Vector2(115, 145), "Mas quatro cristais ainda aguardam por seus guardiões.", 11)
+    _text(Vector2(115, 169), "A jornada de Akira está apenas começando.", 11)
+    _text(Vector2(115, 245), "KOKORO NO KISEKI", 20, Color(0.95,0.78,0.68))
+    _text(Vector2(115, 290), "Esta é a conclusão do prólogo jogável.", 10, Color(0.76,0.8,0.86))
+    _text(Vector2(115, 330), "ENTER para voltar ao título", 9, Color(0.84,0.8,0.72))
+
+func _draw_game_over() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.07,0.025,0.05), true)
+    _text(Vector2(218, 140), "O GRUPO FOI DERROTADO", 17, Color(1.0,0.72,0.72))
+    _text(Vector2(170, 195), "Os moradores encontraram vocês e os levaram de volta à vila.", 9)
+    _text(Vector2(240, 240), "ENTER para continuar", 10, Color(1.0,0.86,0.65))
+
+func _draw_credits() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.035,0.035,0.07), true)
+    _text(Vector2(275, 80), "CRÉDITOS", 18, Color(1.0,0.84,0.61))
+    _text(Vector2(180, 130), "KOKORO NO KISEKI", 16)
+    _text(Vector2(180, 165), "Conceito, design e desenvolvimento: Projeto independente", 9)
+    _text(Vector2(180, 187), "Arte: pixel art original gerada para o protótipo", 9)
+    _text(Vector2(180, 209), "Música: síntese original para a versão de demonstração", 9)
+    _text(Vector2(180, 260), "ENTER para voltar", 10, Color(0.84,0.8,0.72))
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_WM_CLOSE_REQUEST and mode == "world":
+        _save_game()
