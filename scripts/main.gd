@@ -263,6 +263,24 @@ func _check_encounters() -> void:
             if rng.randf() < 0.18:
                 start_battle(["coral_oni"] if rng.randf() < 0.55 else ["tide_wisp", "tide_wisp"])
         return
+    if map_id == "midori_roots":
+        if player_pos.x > 525 and quests.quests.get("chapter_03_midori", {}).get("status", "") != "completed":
+            start_battle(["midori_guardian"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.10:
+            start_battle(["kodama_wraith", "root_oni"])
+        return
+    if map_id == "shiro_observatory":
+        if player_pos.x > 525 and quests.quests.get("chapter_04_shiro", {}).get("status", "") != "completed":
+            start_battle(["shiro_guardian"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.12:
+            start_battle(["celestial_tengu", "shiro_sentinel"])
+        return
+    if map_id == "kuro_abyss":
+        if player_pos.x > 525 and quests.quests.get("chapter_05_kuro", {}).get("status", "") != "completed":
+            start_battle(["kage_no_kami"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.14:
+            start_battle(["forgotten_wraith", "abyss_oni"])
+        return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
         return
     encounter_roll_timer += get_process_delta_time()
