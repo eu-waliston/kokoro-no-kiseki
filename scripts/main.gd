@@ -1070,6 +1070,57 @@ func _draw_world() -> void:
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
 
+func _draw_mizuhama_background() -> void:
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), Color(0.07, 0.16, 0.23).lerp(Color(0.12, 0.31, 0.38), ratio), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,175),Vector2(95,125),Vector2(185,170),Vector2(275,118),Vector2(370,170),Vector2(470,126),Vector2(640,175),Vector2(640,360),Vector2(0,360)]), Color(0.12,0.24,0.29))
+    draw_rect(Rect2(0,205,640,155), Color(0.08,0.30,0.39), true)
+    for i in range(8):
+        var y := 218.0 + float(i) * 18.0
+        draw_line(Vector2(0,y), Vector2(640,y + sin(visual_time + float(i))*3.0), Color(0.40,0.72,0.76,0.24), 1.0)
+    draw_rect(Rect2(30,135,580,18), Color(0.27,0.18,0.14), true)
+    draw_rect(Rect2(55,153,530,12), Color(0.39,0.25,0.17), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(90,112),Vector2(155,112),Vector2(172,143),Vector2(73,143)]), Color(0.19,0.13,0.13))
+    draw_colored_polygon(PackedVector2Array([Vector2(420,100),Vector2(485,100),Vector2(506,137),Vector2(398,137)]), Color(0.19,0.13,0.13))
+    draw_line(Vector2(452,80), Vector2(452,130), Color(0.75,0.70,0.60), 2.0)
+    draw_colored_polygon(PackedVector2Array([Vector2(452,82),Vector2(500,112),Vector2(452,112)]), Color(0.83,0.79,0.67))
+
+func _draw_aomi_background() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.025,0.075,0.12), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(640,0),Vector2(640,95),Vector2(545,68),Vector2(455,105),Vector2(340,55),Vector2(220,102),Vector2(100,60),Vector2(0,105)]), Color(0.055,0.12,0.17))
+    draw_rect(Rect2(0,230,640,130), Color(0.035,0.18,0.23), true)
+    for i in range(9):
+        var x := float(i) * 78.0 + 12.0
+        draw_colored_polygon(PackedVector2Array([Vector2(x,0),Vector2(x+18,0),Vector2(x+10,48+float(i%3)*15),Vector2(x+5,60+float(i%3)*15)]), Color(0.13,0.22,0.25))
+    for i in range(7):
+        var x := 35.0 + float(i) * 94.0
+        draw_ellipse_placeholder(Vector2(x,265.0 + float(i%2)*28.0), Vector2(34,8), Color(0.12,0.49,0.55,0.38))
+    draw_circle(Vector2(320,180), 42, Color(0.20,0.72,0.78,0.12))
+    draw_circle(Vector2(320,180), 25, Color(0.28,0.80,0.84,0.18))
+    draw_circle(Vector2(320,180), 8, Color(0.62,0.94,0.91))
+
+func _draw_undersea_background() -> void:
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), Color(0.015,0.055,0.13).lerp(Color(0.025,0.22,0.31), ratio), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(95,0),Vector2(145,360),Vector2(0,360)]), Color(0.04,0.16,0.22,0.6))
+    draw_colored_polygon(PackedVector2Array([Vector2(545,0),Vector2(640,0),Vector2(640,360),Vector2(495,360)]), Color(0.04,0.16,0.22,0.6))
+    for x in [105.0, 235.0, 405.0, 535.0]:
+        draw_rect(Rect2(x,65,18,220), Color(0.10,0.29,0.37))
+        draw_rect(Rect2(x-9,58,36,12), Color(0.23,0.49,0.53))
+        draw_rect(Rect2(x-9,280,36,12), Color(0.23,0.49,0.53))
+    for i in range(18):
+        var x := float((i * 97) % 620) + 10.0
+        var y := fposmod(float(i * 53) + visual_time * (8.0 + float(i%4)*2.0), 330.0) + 15.0
+        draw_circle(Vector2(x,y), 1.5 + float(i%3), Color(0.55,0.89,0.96,0.22))
+
+func draw_ellipse_placeholder(center: Vector2, radius: Vector2, color: Color) -> void:
+    draw_set_transform(center)
+    draw_set_transform(Vector2.ZERO)
+    draw_circle(center, maxf(radius.x, radius.y), Color(color.r,color.g,color.b,color.a*0.35))
+    draw_arc(center, radius.x, 0.0, TAU, 24, color, 1.0)
+
 func _draw_sorted() -> void:
     # Quem tem a base mais baixa na tela é desenhado por último (na frente).
     var items: Array = props.get(map_id, []).duplicate()
