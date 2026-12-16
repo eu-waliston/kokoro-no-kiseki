@@ -1,0 +1,12 @@
+{
+  "id": "forest",
+  "name": "Floresta dos Espíritos",
+  "background": "res://assets/backgrounds/forest.png",
+  "music": {"default": "forest"},
+  "obstacles": [[0,0,640,48],[566,142,10,10],[626,142,10,10],[29,100,12,14],[194,120,12,14],[64,290,12,14],[164,320,12,14],[394,290,12,14],[474,325,12,14],[579,280,12,14],[309,105,12,14]],
+  "npcs": [],
+  "portals": [
+    {"id":"west_village","area":[0,130,20,105],"target":"village","spawn_x":585,"spawn_y":180},
+    {"id":"east_shrine","area":[610,110,30,115],"target":"shrine","spawn_x":75,"spawn_y":180,"requires_flag":"crystal_found","blocked_message":"O caminho está selado. O fragmento precisa despertar."}
+  ]
+}

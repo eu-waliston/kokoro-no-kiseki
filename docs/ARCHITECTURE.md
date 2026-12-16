@@ -18,14 +18,18 @@
 | InventorySystem | `scripts/systems/inventory_system.gd` | quantidades, compra, consumo, equipamento e serialização |
 | QuestSystem | `scripts/systems/quest_system.gd` | estados e progresso de missões |
 | SaveSystem | `scripts/systems/save_system.gd` | JSON versionado, slots e validação básica |
+| WorldMapSystem | `scripts/systems/world_map_system.gd` | catálogo de mapas, colisões, NPCs, portais e música |
+| WorldEventSystem | `scripts/systems/world_event_system.gd` | condições e registro de eventos de mundo |
+| ChapterSystem | `scripts/systems/chapter_system.gd` | capítulo atual e histórico narrativo |
+| WorldTransitionSystem | `scripts/systems/world_transition_system.gd` | fade e sincronização da troca de mapas |
 
 ## Fluxo principal
 
-`Main` cria os sistemas em `_ready()`. `GameDatabase` fornece cópias dos templates. `Main` mantém o estado da campanha e passa referências de personagens ao `CombatSystem`; `InventorySystem` e `QuestSystem` alteram seus próprios dados e fornecem métodos de serialização. `SaveSystem` recebe um snapshot composto e o grava em JSON.
+`Main` cria os sistemas em `_ready()`. `WorldMapSystem` carrega as definições JSON em `data/maps/`; `WorldEventSystem` valida eventos por contexto; `ChapterSystem` mantém o progresso narrativo. `WorldTransitionSystem` executa o fade e chama a troca do mapa no ponto central da animação. `GameDatabase` fornece cópias dos templates. `Main` mantém o estado da campanha e passa referências de personagens ao `CombatSystem`; `InventorySystem` e `QuestSystem` alteram seus próprios dados e fornecem métodos de serialização. `SaveSystem` recebe um snapshot composto e o grava em JSON.
 
 ## Persistência
 
-O save armazena `save_version`, data, party, inventory, quests, mapa, posição, flags narrativas, herb pickups restantes e tempo de jogo. Ao carregar, o jogo reconstrói as classes de sistema e restaura os dados. Alterações futuras no formato devem incrementar `SAVE_VERSION` e adicionar uma rotina de migração.
+O save armazena `save_version`, data, party, inventory, quests, mapa, posição, flags narrativas, eventos executados, capítulo atual, herb pickups restantes e tempo de jogo. Ao carregar, o jogo reconstrói as classes de sistema e restaura os dados. Alterações futuras no formato devem incrementar `SAVE_VERSION` e adicionar uma rotina de migração.
 
 ## Renderização
 
@@ -37,3 +41,8 @@ A cena principal usa `Node2D` e desenho 2D por CanvasItem. O viewport lógico é
 - Extrair `WorldController`, `DialogueController` e `UIController` de `main.gd` quando houver mais mapas e cenas.
 - Adicionar testes de integração para batalha, progressão, inventário e migração de saves.
 - Criar uma ferramenta/editor de dados para reduzir edição manual de conteúdo.
+
+
+## Mundo modular
+
+As definições de Vila de Sakura, Floresta dos Espíritos e Santuário Antigo vivem em `data/maps/*.json`. Cada arquivo declara fundo, música, obstáculos, NPCs e portais. O controlador consulta o catálogo em vez de manter essas definições em condicionais. Transições usam fade, bloqueiam movimento durante a troca e atualizam spawn, encontros e trilha. Os novos campos de eventos/capítulos são opcionais para compatibilidade com saves anteriores.

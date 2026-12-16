@@ -1,0 +1,13 @@
+{
+  "id": "shrine",
+  "name": "Santuário Antigo",
+  "background": "res://assets/backgrounds/shrine.png",
+  "music": {"default": "boss", "after_boss": "forest"},
+  "obstacles": [[0,0,640,62],[548,118,92,124],[88,96,24,16],[88,276,24,16],[238,96,24,16],[238,276,24,16],[378,96,24,16],[378,276,24,16],[488,96,24,16],[488,276,24,16]],
+  "npcs": [
+    {"id":"raiden","x":178,"y":145,"sprite":"raiden","name":"Raiden","requires_flag":"raiden_not_recruited"}
+  ],
+  "portals": [
+    {"id":"west_forest","area":[0,0,20,360],"target":"forest","spawn_x":580,"spawn_y":180}
+  ]
+}
