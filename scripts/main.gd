@@ -9,6 +9,7 @@ const SaveScript = preload("res://scripts/systems/save_system.gd")
 const WorldMapScript = preload("res://scripts/systems/world_map_system.gd")
 const WorldEventScript = preload("res://scripts/systems/world_event_system.gd")
 const ChapterScript = preload("res://scripts/systems/chapter_system.gd")
+const TransitionScript = preload("res://scripts/systems/world_transition_system.gd")
 const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
 
@@ -25,8 +26,7 @@ var save_system
 var world_maps
 var world_events
 var chapter_system
-var transition_alpha := 0.0
-var is_transitioning := false
+var transition_system
 var party: Array = []
 var mode := "title"
 var menu_page := "pause"
@@ -83,6 +83,8 @@ func _ready() -> void:
     world_maps = WorldMapScript.new()
     world_events = WorldEventScript.new()
     chapter_system = ChapterScript.new()
+    transition_system = TransitionScript.new()
+    add_child(transition_system)
     var map_result: Dictionary = world_maps.load_catalog()
     if not map_result.ok:
         push_warning(str(map_result.message))
@@ -134,7 +136,7 @@ func _process(delta: float) -> void:
 
 func _update_world(delta: float) -> void:
     player_is_moving = false
-    if is_transitioning:
+    if transition_system.is_active():
         velocity = Vector2.ZERO
         return
     var direction := Vector2.ZERO
@@ -210,14 +212,7 @@ func _change_map(new_map: String, spawn: Vector2) -> void:
     if not world_maps.has_map(new_map):
         _show_notice("Mapa indisponível: %s" % new_map)
         return
-    if is_transitioning:
-        return
-    is_transitioning = true
-    var tween := create_tween()
-    tween.tween_property(self, "transition_alpha", 1.0, 0.18)
-    tween.tween_callback(func(): _apply_map_change(new_map, spawn))
-    tween.tween_property(self, "transition_alpha", 0.0, 0.22)
-    tween.tween_callback(func(): is_transitioning = false)
+    transition_system.play(func(): _apply_map_change(new_map, spawn))
 
 func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     map_id = new_map
@@ -229,7 +224,7 @@ func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     _play_music(track)
 
 func _check_encounters() -> void:
-    if mode != "world" or is_transitioning:
+    if mode != "world" or transition_system.is_active():
         return
     if map_id == "shrine":
         if player_pos.x > 525 and world_events.can_trigger("shrine_guardian", _world_flags()):
@@ -875,8 +870,8 @@ func _draw() -> void:
         "ending": _draw_ending()
         "game_over": _draw_game_over()
         "credits": _draw_credits()
-    if transition_alpha > 0.001:
-        draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.008, 0.01, 0.025, transition_alpha), true)
+    if transition_system.alpha > 0.001:
+        draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.008, 0.01, 0.025, transition_system.alpha), true)
 
 func _text(pos: Vector2, value: String, size: int = 12, color: Color = Color(0.94, 0.91, 0.84)) -> void:
     draw_string(ThemeDB.fallback_font, pos + Vector2(1, 1), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.015, 0.02, 0.035, 0.88))
