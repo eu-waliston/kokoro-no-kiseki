@@ -591,12 +591,13 @@ func _handle_combat_input(key: int) -> void:
             var items := _combat_item_ids()
             if sub_index >= 0 and sub_index < items.size():
                 var item_id: String = items[sub_index]
-                var consumed: Dictionary = inventory.consume(item_id)
-                if consumed.ok:
-                    var outcome: Dictionary = combat.apply_item(consumed.data)
+                var item_data: Dictionary = Database.item_data(item_id)
+                var outcome: Dictionary = combat.apply_item(item_data, combat.turn_index)
+                if outcome.ok:
+                    inventory.remove(item_id)
                     _after_combat_action(outcome)
                 else:
-                    _show_notice(consumed.message)
+                    _show_notice(outcome.message)
             menu_page = "battle"
         else:
             match combat_index:
