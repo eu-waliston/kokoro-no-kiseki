@@ -89,10 +89,10 @@ A vila de Sakura e a Floresta dos Espíritos introduzem as ameaças, o primeiro 
 
 ### Capítulos previstos
 
-- II — Ecos das Marés: Costa das Marés e memória dos guardiões.
-- III — Vozes da Floresta: yokais, kitsunes e conflitos espirituais.
-- IV — O Último Guardião: Montanhas Celestiais e a verdade histórica.
-- V — O Coração Esquecido: Terras Esquecidas e Kage-no-Kami.
+- II — Ecos das Marés: Costa das Marés, Nami, Grutas de Aomi e Ryujin.
+- III — Vozes da Floresta: Bosque de Midori, Santuário das Raízes, Sora e o guardião ancestral do Cristal Midori.
+- IV — O Último Guardião: Montanhas Celestiais, Observatório do Firmamento, Ren e a memória dos cinco guardiões do Cristal Shiro.
+- V — O Coração Esquecido: Terras Esquecidas, Abismo do Esquecimento, Mio e o confronto final com Kage-no-Kami ligado ao Cristal Kuro.
 
 A duração de 10–20 horas é meta de produto para a campanha completa. A vertical slice cobre apenas o prólogo e o primeiro arco introdutório.
 
