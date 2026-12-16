@@ -5,7 +5,10 @@ extends RefCounted
 const MAP_FILES := [
     "res://data/maps/village.json",
     "res://data/maps/forest.json",
-    "res://data/maps/shrine.json"
+    "res://data/maps/shrine.json",
+    "res://data/maps/mizuhama.json",
+    "res://data/maps/aomi_caves.json",
+    "res://data/maps/undersea_shrine.json"
 ]
 
 var maps: Dictionary = {}

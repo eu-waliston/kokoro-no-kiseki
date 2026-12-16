@@ -1,0 +1,11 @@
+{
+  "id": "undersea_shrine",
+  "name": "Santuário Submerso",
+  "background": "",
+  "music": {"default": "undersea_boss"},
+  "obstacles": [[0,0,640,42],[75,75,80,30],[205,75,80,30],[355,75,80,30],[485,75,80,30],[75,265,80,30],[205,265,80,30],[355,265,80,30],[485,265,80,30]],
+  "npcs": [],
+  "portals": [
+    {"id":"shrine_to_caves","area":[0,130,18,105],"target":"aomi_caves","spawn_x":585,"spawn_y":180}
+  ]
+}

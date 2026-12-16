@@ -1,0 +1,15 @@
+{
+  "id": "mizuhama",
+  "name": "Porto de Mizuhama",
+  "background": "",
+  "music": {"default": "mizuhama"},
+  "obstacles": [[0,0,640,38],[22,70,118,45],[485,70,130,45],[40,270,120,44],[485,270,120,44],[250,95,12,20],[378,95,12,20]],
+  "npcs": [
+    {"id":"nami","x":320,"y":178,"sprite":"nami","name":"Nami"},
+    {"id":"harbormaster","x":190,"y":155,"sprite":"merchant","name":"Mestre do Porto"}
+  ],
+  "portals": [
+    {"id":"west_mizuhama","area":[0,130,18,100],"target":"mizuhama","spawn_x":40,"spawn_y":180},
+    {"id":"aomi_entrance","area":[610,130,30,105],"target":"aomi_caves","spawn_x":42,"spawn_y":180}
+  ]
+}

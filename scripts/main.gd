@@ -50,6 +50,10 @@ var play_time := 0.0
 var quest_stage := 0
 var crystal_found := false
 var boss_defeated := false
+var nami_recruited := false
+var chapter2_stage := 0
+var aomi_seal_open := false
+var ryujin_defeated := false
 var raiden_recruited := false
 var yume_recruited := false
 var side_quest_started := false
@@ -96,7 +100,7 @@ func _ready() -> void:
     queue_redraw()
 
 func _load_assets() -> void:
-    for map_key in ["village", "forest", "shrine"]:
+    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine"]:
         var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
@@ -205,7 +209,9 @@ func _world_flags() -> Dictionary:
         "boss_defeated": boss_defeated,
         "raiden_not_recruited": not raiden_recruited,
         "quest_stage": quest_stage,
-        "map_id": map_id
+        "map_id": map_id,
+        "aomi_seal_open": aomi_seal_open,
+        "chapter2_stage": chapter2_stage
     }
 
 func _change_map(new_map: String, spawn: Vector2) -> void:
@@ -230,6 +236,23 @@ func _check_encounters() -> void:
         if player_pos.x > 525 and world_events.can_trigger("shrine_guardian", _world_flags()):
             start_battle(["guardian"], true)
         return
+    if map_id == "undersea_shrine":
+        if player_pos.x > 525 and not ryujin_defeated:
+            start_battle(["ryujin"], true)
+        elif encounter_cooldown <= 0.0 and player_pos.distance_to(Vector2(320, 180)) > 90.0:
+            encounter_roll_timer += get_process_delta_time()
+            if encounter_roll_timer >= 2.0:
+                encounter_roll_timer = 0.0
+                if rng.randf() < 0.16:
+                    start_battle(["tide_wisp", "coral_oni"] if rng.randf() < 0.5 else ["tide_wisp"])
+        return
+    if map_id == "aomi_caves" and encounter_cooldown <= 0.0:
+        encounter_roll_timer += get_process_delta_time()
+        if encounter_roll_timer >= 2.4:
+            encounter_roll_timer = 0.0
+            if rng.randf() < 0.18:
+                start_battle(["coral_oni"] if rng.randf() < 0.55 else ["tide_wisp", "tide_wisp"])
+        return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
         return
     encounter_roll_timer += get_process_delta_time()
@@ -248,7 +271,10 @@ func _play_music(track: String) -> void:
         "village":"res://assets/audio/village_theme.wav",
         "forest":"res://assets/audio/forest_theme.wav",
         "battle":"res://assets/audio/battle_theme.wav",
-        "boss":"res://assets/audio/boss_theme.wav"
+        "boss":"res://assets/audio/boss_theme.wav",
+        "mizuhama":"res://assets/audio/village_theme.wav",
+        "aomi":"res://assets/audio/forest_theme.wav",
+        "undersea_boss":"res://assets/audio/boss_theme.wav"
     }
     if not paths.has(track):
         return
@@ -328,6 +354,10 @@ func _new_game() -> void:
     raiden_recruited = false
     yume_recruited = false
     side_quest_started = false
+    nami_recruited = false
+    chapter2_stage = 0
+    aomi_seal_open = false
+    ryujin_defeated = false
     collected_herbs = [Vector2(135, 86), Vector2(270, 245), Vector2(500, 80)]
     play_time = 0.0
     _change_map("village", player_pos)
@@ -370,6 +400,13 @@ func _handle_world_input(key: int) -> void:
                 _show_notice(loaded.message)
 
 func _interact_world() -> void:
+    if map_id == "aomi_caves" and player_pos.distance_to(Vector2(320, 180)) < 42.0 and not aomi_seal_open:
+        _start_dialogue([
+            "Runas antigas cercam uma concha negra. A inscrição fala de uma maré que só responde a quem protege o oceano.",
+            "Nami reconhece o selo: é a chave que mantém fechado o caminho para o santuário submerso.",
+            "A água se ilumina. O selo de Aomi foi desfeito."
+        ], "aomi_seal")
+        return
     if map_id == "forest":
         for i in range(collected_herbs.size()):
             if player_pos.distance_to(collected_herbs[i]) < 27:
@@ -416,11 +453,12 @@ func _interact_npc(npc_id: String) -> void:
                     "Os espíritos estão inquietos. Precisamos investigar o fragmento que apareceu na floresta.",
                     "Não vou deixar você enfrentar isso sozinho. Minha energia espiritual pode ajudar."
                 ], "hikari_intro")
-            elif quest_stage == 2 and boss_defeated:
+            elif quest_stage == 2 and boss_defeated and chapter2_stage == 0:
                 _start_dialogue([
-                    "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",                    "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
-                    "Nossa jornada atravessará Yamatsukuni. Ainda há quatro selos esperando por nós."
-                ], "ending")
+                    "O guardião foi purificado, mas o cristal revelou uma visão: o oceano está perdendo sua proteção.",
+                    "Em Mizuhama, as marés recuaram e pescadores desapareceram. A origem parece estar sob um santuário esquecido.",
+                    "Partiremos para o Porto de Mizuhama. Precisamos encontrar alguém que conheça as correntes antigas."
+                ], "chapter2_launch")
             else:
                 _start_dialogue(["Os cristais estão conectados. Precisamos entender o que os está corrompendo.", "A floresta ainda guarda respostas, Akira."], "none")
         "elder":
@@ -438,6 +476,20 @@ func _interact_npc(npc_id: String) -> void:
             mode = "shop"
             shop_stock = Database.shop_stock()
             selected_shop_item = 0
+        "nami":
+            if not nami_recruited:
+                _start_dialogue([
+                    "Meu nome é Nami. Sou guardiã das correntes de Mizuhama. As marés começaram a recuar sem motivo, e os pescadores desapareceram.",
+                    "As Grutas de Aomi escondem a origem dessa perturbação. Posso guiá-los, mas não enfrentarei aquilo sozinha.",
+                    "Se vamos até o santuário, lutarei ao lado de vocês."
+                ], "nami_recruit")
+            else:
+                _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
+        "harbormaster":
+            _start_dialogue([
+                "Desde a última lua, o mar recuou e deixou à mostra a entrada das Grutas de Aomi.",
+                "Ninguém que entrou voltou. A jovem Nami conhece os antigos caminhos das marés."
+            ], "none")
         "raiden":
             _start_dialogue([
                 "Finalmente alguém abriu a cela. Sou Raiden, ronin sem clã.",
@@ -493,6 +545,40 @@ func _finish_dialogue() -> void:
             quest_stage = 2
             quests.set_progress("main_crystal", 1)
             _show_notice("O caminho para o Santuário foi aberto.")
+        "chapter2_launch":
+            chapter_system.advance_to("chapter_02")
+            chapter2_stage = 1
+            quests.unlock("chapter_02_tides")
+            quests.start("chapter_02_tides")
+            _change_map("mizuhama", Vector2(320, 220))
+            _start_dialogue([
+                "PORTO DE MIZUHAMA — O cheiro de sal e madeira molhada anuncia uma nova jornada.",
+                "Ao longe, barcos abandonados balançam numa água estranhamente imóvel.",
+                "Encontre Nami e descubra o que aconteceu com os pescadores."
+            ], "chapter2_arrival")
+            return
+        "chapter2_arrival":
+            mode = "world"
+            _show_notice("Capítulo II iniciado: Ecos das Marés.")
+        "nami_recruit":
+            if not nami_recruited:
+                party.insert(mini(2, party.size()), Database.character_data("nami"))
+                nami_recruited = true
+                quests.set_progress("chapter_02_tides", 1)
+                _show_notice("Nami entrou para o grupo.")
+        "aomi_seal":
+            aomi_seal_open = true
+            chapter2_stage = 2
+            quests.set_progress("chapter_02_tides", 2)
+            _show_notice("O selo de Aomi foi aberto. O caminho submerso está livre.")
+        "ryujin_after":
+            ryujin_defeated = true
+            chapter2_stage = 3
+            quests.complete("chapter_02_tides")
+            chapter_system.complete_current()
+            _change_map("mizuhama", Vector2(320, 220))
+            _show_notice("Capítulo II concluído. As marés voltaram a respirar.")
+            mode = "world"
         "raiden_recruit":
             if not raiden_recruited:
                 party.append(Database.character_data("raiden"))
@@ -742,7 +828,16 @@ func _finish_battle() -> void:
         _grant_experience(total_exp)
         if rng.randf() < 0.35:
             inventory.add("healing_potion")
-        if combat.boss_battle:
+        if combat.boss_battle and map_id == "undersea_shrine":
+            ryujin_defeated = true
+            chapter2_stage = 3
+            quests.set_progress("chapter_02_tides", 3)
+            _start_dialogue([
+                "Ryujin ruge uma última vez. A corrente escura se rompe e a água volta a fluir pelo santuário.",
+                "Nami: o oceano está livre. As almas dos pescadores poderão finalmente encontrar o caminho de volta.",
+                "Uma luz azul sobe das profundezas. O segundo cristal despertou."
+            ], "ryujin_after")
+        elif combat.boss_battle:
             boss_defeated = true
             quest_stage = 2
             _change_map("forest", Vector2(560, 180))
@@ -801,6 +896,10 @@ func _save_game(slot: int = 1) -> void:
         "quest_stage":quest_stage,
         "crystal_found":crystal_found,
         "boss_defeated":boss_defeated,
+        "nami_recruited":nami_recruited,
+        "chapter2_stage":chapter2_stage,
+        "aomi_seal_open":aomi_seal_open,
+        "ryujin_defeated":ryujin_defeated,
         "raiden_recruited":raiden_recruited,
         "yume_recruited":yume_recruited,
         "side_quest_started":side_quest_started,
@@ -830,6 +929,10 @@ func _restore_game(data: Dictionary) -> void:
     quest_stage = int(data.get("quest_stage", 0))
     crystal_found = bool(data.get("crystal_found", false))
     boss_defeated = bool(data.get("boss_defeated", false))
+    nami_recruited = bool(data.get("nami_recruited", false))
+    chapter2_stage = int(data.get("chapter2_stage", 0))
+    aomi_seal_open = bool(data.get("aomi_seal_open", false))
+    ryujin_defeated = bool(data.get("ryujin_defeated", false))
     raiden_recruited = bool(data.get("raiden_recruited", false))
     yume_recruited = bool(data.get("yume_recruited", false))
     side_quest_started = bool(data.get("side_quest_started", false))
@@ -843,8 +946,10 @@ func _restore_game(data: Dictionary) -> void:
         chapter_system.deserialize(data.get("chapter", {}))
     elif quest_stage > 0:
         chapter_system.advance_to("chapter_01")
+    if not world_maps.has_map(map_id):
+        map_id = "village"
     if _is_blocked(player_pos):
-        player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
+        player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180), "mizuhama": Vector2(320, 220), "aomi_caves": Vector2(42, 180), "undersea_shrine": Vector2(42, 180)}.get(map_id, player_pos)
     _play_music(world_maps.get_music(map_id, _world_flags()))
 
 func _show_notice(message: String) -> void:
@@ -946,12 +1051,79 @@ func _draw_world() -> void:
         _text(Vector2(245,18), "SANTUÁRIO ANTIGO", 10, Color(0.92,0.82,1.0))
         if not boss_defeated:
             _text(Vector2(270,295), "O guardião aguarda no altar...", 9, Color(0.93,0.75,1.0))
+    elif map_id == "mizuhama":
+        _draw_mizuhama_background()
+        _text(Vector2(250,18), "PORTO DE MIZUHAMA", 10, Color(0.76,0.91,1.0))
+        _text(Vector2(565,160), "GRUTAS →", 8, Color(0.70,0.89,1.0))
+    elif map_id == "aomi_caves":
+        _draw_aomi_background()
+        _text(Vector2(235,18), "GRUTAS DE AOMI", 10, Color(0.65,0.91,0.94))
+        _text(Vector2(560,160), "SANTUÁRIO →", 8, Color(0.65,0.91,0.94))
+        _text(Vector2(250,215), "ALTAR DAS MARÉS", 8, Color(0.80,0.94,1.0))
+    elif map_id == "undersea_shrine":
+        _draw_undersea_background()
+        _text(Vector2(220,18), "SANTUÁRIO SUBMERSO", 10, Color(0.58,0.88,1.0))
+        if not ryujin_defeated:
+            _text(Vector2(245,295), "Uma presença desperta nas profundezas...", 8, Color(0.63,0.86,1.0))
     _draw_sorted()
     VisualFX.draw_world_ambience(self, map_id, visual_time)
     _draw_hud()
     if notice != "":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
+
+func _draw_mizuhama_background() -> void:
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), Color(0.07, 0.16, 0.23).lerp(Color(0.12, 0.31, 0.38), ratio), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,175),Vector2(95,125),Vector2(185,170),Vector2(275,118),Vector2(370,170),Vector2(470,126),Vector2(640,175),Vector2(640,360),Vector2(0,360)]), Color(0.12,0.24,0.29))
+    draw_rect(Rect2(0,205,640,155), Color(0.08,0.30,0.39), true)
+    for i in range(8):
+        var y := 218.0 + float(i) * 18.0
+        draw_line(Vector2(0,y), Vector2(640,y + sin(visual_time + float(i))*3.0), Color(0.40,0.72,0.76,0.24), 1.0)
+    draw_rect(Rect2(30,135,580,18), Color(0.27,0.18,0.14), true)
+    draw_rect(Rect2(55,153,530,12), Color(0.39,0.25,0.17), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(90,112),Vector2(155,112),Vector2(172,143),Vector2(73,143)]), Color(0.19,0.13,0.13))
+    draw_colored_polygon(PackedVector2Array([Vector2(420,100),Vector2(485,100),Vector2(506,137),Vector2(398,137)]), Color(0.19,0.13,0.13))
+    draw_line(Vector2(452,80), Vector2(452,130), Color(0.75,0.70,0.60), 2.0)
+    draw_colored_polygon(PackedVector2Array([Vector2(452,82),Vector2(500,112),Vector2(452,112)]), Color(0.83,0.79,0.67))
+
+func _draw_aomi_background() -> void:
+    draw_rect(Rect2(0,0,640,360), Color(0.025,0.075,0.12), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(640,0),Vector2(640,95),Vector2(545,68),Vector2(455,105),Vector2(340,55),Vector2(220,102),Vector2(100,60),Vector2(0,105)]), Color(0.055,0.12,0.17))
+    draw_rect(Rect2(0,230,640,130), Color(0.035,0.18,0.23), true)
+    for i in range(9):
+        var x := float(i) * 78.0 + 12.0
+        draw_colored_polygon(PackedVector2Array([Vector2(x,0),Vector2(x+18,0),Vector2(x+10,48+float(i%3)*15),Vector2(x+5,60+float(i%3)*15)]), Color(0.13,0.22,0.25))
+    for i in range(7):
+        var x := 35.0 + float(i) * 94.0
+        draw_ellipse_placeholder(Vector2(x,265.0 + float(i%2)*28.0), Vector2(34,8), Color(0.12,0.49,0.55,0.38))
+    draw_circle(Vector2(320,180), 42, Color(0.20,0.72,0.78,0.12))
+    draw_circle(Vector2(320,180), 25, Color(0.28,0.80,0.84,0.18))
+    draw_circle(Vector2(320,180), 8, Color(0.62,0.94,0.91))
+
+func _draw_undersea_background() -> void:
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), Color(0.015,0.055,0.13).lerp(Color(0.025,0.22,0.31), ratio), true)
+    draw_colored_polygon(PackedVector2Array([Vector2(0,0),Vector2(95,0),Vector2(145,360),Vector2(0,360)]), Color(0.04,0.16,0.22,0.6))
+    draw_colored_polygon(PackedVector2Array([Vector2(545,0),Vector2(640,0),Vector2(640,360),Vector2(495,360)]), Color(0.04,0.16,0.22,0.6))
+    for x in [105.0, 235.0, 405.0, 535.0]:
+        draw_rect(Rect2(x,65,18,220), Color(0.10,0.29,0.37))
+        draw_rect(Rect2(x-9,58,36,12), Color(0.23,0.49,0.53))
+        draw_rect(Rect2(x-9,280,36,12), Color(0.23,0.49,0.53))
+    for i in range(18):
+        var x := float((i * 97) % 620) + 10.0
+        var y := fposmod(float(i * 53) + visual_time * (8.0 + float(i%4)*2.0), 330.0) + 15.0
+        draw_circle(Vector2(x,y), 1.5 + float(i%3), Color(0.55,0.89,0.96,0.22))
+
+func draw_ellipse_placeholder(center: Vector2, radius: Vector2, color: Color) -> void:
+    var points := PackedVector2Array()
+    for segment in range(24):
+        var angle := TAU * float(segment) / 24.0
+        points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+    draw_colored_polygon(points, color)
+    draw_arc(center, radius.x, 0.0, TAU, 24, color.lightened(0.18), 1.0)
 
 func _draw_sorted() -> void:
     # Quem tem a base mais baixa na tela é desenhado por último (na frente).
@@ -991,6 +1163,10 @@ func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
         draw_texture_rect_region(sheets[sprite_id], Rect2(roundf(pos.x) - 24, roundf(pos.y) - 62, 48, 64), CharacterSprite.frame_rect(facing, frame))
     elif texture != null:
         draw_texture_rect(texture, Rect2(pos.x - 18, pos.y - 46 - bob, 36, 48), false)
+    elif sprite_id == "nami":
+        draw_colored_polygon(PackedVector2Array([Vector2(pos.x-11,pos.y-34-bob),Vector2(pos.x+11,pos.y-34-bob),Vector2(pos.x+14,pos.y-5),Vector2(pos.x-14,pos.y-5)]), Color(0.20,0.63,0.72))
+        draw_circle(Vector2(pos.x,pos.y-43-bob), 9, Color(0.91,0.75,0.65))
+        draw_colored_polygon(PackedVector2Array([Vector2(pos.x-10,pos.y-46-bob),Vector2(pos.x-5,pos.y-57-bob),Vector2(pos.x+8,pos.y-54-bob),Vector2(pos.x+11,pos.y-43-bob),Vector2(pos.x+4,pos.y-48-bob)]), Color(0.08,0.20,0.28))
     if name != "":
         var plate_width := maxf(38.0, name.length() * 5.5 + 12.0)
         var plate := Rect2(pos.x - plate_width * 0.5, pos.y - 74, plate_width, 13)
@@ -1011,6 +1187,8 @@ func _draw_hud() -> void:
         _text(Vector2(154, 56), "%d/%d" % [main_member.mp, main_member.max_mp], 7, Color(0.79, 0.86, 1.0))
     _text(Vector2(20, 70), "◈ %d Mon" % inventory.gold, 8, Color(1.0, 0.82, 0.52))
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
+    if chapter_system.current_id == "chapter_02":
+        objective = "Encontre Nami no porto" if chapter2_stage == 1 and not nami_recruited else ("Abra o selo nas Grutas de Aomi" if chapter2_stage == 1 else ("Atravesse o santuário submerso" if chapter2_stage == 2 else "As marés foram restauradas"))
     _panel(Rect2(390, 8, 242, 64), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
     _text(Vector2(403, 21), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
     _text(Vector2(403, 33), chapter_system.get_objective(), 6, Color(0.72, 0.76, 0.82))
@@ -1033,11 +1211,18 @@ func _draw_dialogue() -> void:
     elif dialogue_event == "raiden_recruit":
         speaker = "RAIDEN"
         portrait_id = "raiden"
+    elif dialogue_event == "nami_recruit":
+        speaker = "NAMI"
+        portrait_id = "nami"
     var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
         draw_texture_rect(portrait, Rect2(43, 258, 48, 64), false)
+    elif portrait_id == "nami":
+        draw_circle(Vector2(67,273), 15, Color(0.91,0.75,0.65))
+        draw_colored_polygon(PackedVector2Array([Vector2(48,274),Vector2(54,251),Vector2(77,250),Vector2(86,274),Vector2(74,265),Vector2(58,266)]), Color(0.08,0.20,0.28))
+        draw_rect(Rect2(47,288,40,35), Color(0.20,0.63,0.72), true)
     _text(Vector2(112, 261), speaker, 8, Color(1.0, 0.79, 0.58))
     if dialogue_index < dialogue_lines.size():
         var line := dialogue_lines[dialogue_index]
@@ -1128,7 +1313,12 @@ func _draw_combat() -> void:
             Vector2(x + 14 * enemy_scale, 164), Vector2(x + 22 * enemy_scale, 169),
             Vector2(x + 14 * enemy_scale, 174), Vector2(x - 14 * enemy_scale, 174)
         ]), Color(0.01, 0.012, 0.025, 0.62))
-        if tex != null:
+        if str(enemy.get("id", "")) == "ryujin":
+            draw_colored_polygon(PackedVector2Array([Vector2(x-48,sprite_y+8),Vector2(x-27,sprite_y-20),Vector2(x-4,sprite_y-31),Vector2(x+26,sprite_y-20),Vector2(x+48,sprite_y+8),Vector2(x+24,sprite_y+27),Vector2(x-28,sprite_y+25)]), Color(0.10,0.48,0.60))
+            draw_colored_polygon(PackedVector2Array([Vector2(x-26,sprite_y-20),Vector2(x-45,sprite_y-43),Vector2(x-12,sprite_y-33)]), Color(0.35,0.76,0.79))
+            draw_colored_polygon(PackedVector2Array([Vector2(x+23,sprite_y-20),Vector2(x+45,sprite_y-43),Vector2(x+12,sprite_y-33)]), Color(0.35,0.76,0.79))
+            draw_circle(Vector2(x+13,sprite_y-4), 3.0, Color(1.0,0.78,0.39))
+        elif tex != null:
             draw_texture_rect(tex, Rect2(Vector2(x, sprite_y) - sprite_size * 0.5, sprite_size), false)
         if i == target_index and int(enemy.hp) > 0 and mode == "combat":
             draw_arc(Vector2(x, 169), 26.0 * enemy_scale, 0.0, TAU, 32, Color(1.0, 0.86, 0.4), 1.5)

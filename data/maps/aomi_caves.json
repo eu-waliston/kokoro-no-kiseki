@@ -1,0 +1,12 @@
+{
+  "id": "aomi_caves",
+  "name": "Grutas de Aomi",
+  "background": "",
+  "music": {"default": "aomi"},
+  "obstacles": [[0,0,640,42],[40,80,70,80],[175,55,48,42],[295,85,42,90],[425,48,72,52],[535,110,65,75],[90,275,90,48],[265,270,75,55],[455,270,95,50]],
+  "npcs": [],
+  "portals": [
+    {"id":"caves_to_port","area":[0,130,18,105],"target":"mizuhama","spawn_x":585,"spawn_y":180},
+    {"id":"caves_to_shrine","area":[610,130,30,105],"target":"undersea_shrine","spawn_x":42,"spawn_y":180,"requires_flag":"aomi_seal_open","blocked_message":"O selo das marés impede a passagem. Investigue o altar das grutas."}
+  ]
+}

@@ -46,3 +46,7 @@ A cena principal usa `Node2D` e desenho 2D por CanvasItem. O viewport lógico é
 ## Mundo modular
 
 As definições de Vila de Sakura, Floresta dos Espíritos e Santuário Antigo vivem em `data/maps/*.json`. Cada arquivo declara fundo, música, obstáculos, NPCs e portais. O controlador consulta o catálogo em vez de manter essas definições em condicionais. Transições usam fade, bloqueiam movimento durante a troca e atualizam spawn, encontros e trilha. Os novos campos de eventos/capítulos são opcionais para compatibilidade com saves anteriores.
+
+## Capítulo II
+
+O Capítulo II adiciona Porto de Mizuhama, Grutas de Aomi e Santuário Submerso ao catálogo de mapas. Nami é adicionada à base de personagens, e Ryujin à base de inimigos. O progresso do capítulo é controlado pelo estado da campanha e persistido no save; a missão do capítulo é incorporada a saves anteriores durante a desserialização.
