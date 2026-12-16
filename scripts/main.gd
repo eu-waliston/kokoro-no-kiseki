@@ -12,6 +12,8 @@ const ChapterScript = preload("res://scripts/systems/chapter_system.gd")
 const TransitionScript = preload("res://scripts/systems/world_transition_system.gd")
 const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
+const BestiaryScript = preload("res://scripts/systems/bestiary_system.gd")
+const CampScript = preload("res://scripts/systems/camp_system.gd")
 
 const WORLD_SPEED := 118.0
 const RUN_MULTIPLIER := 1.5
@@ -27,6 +29,9 @@ var world_maps
 var world_events
 var chapter_system
 var transition_system
+var bestiary
+var camp_system
+var bestiary_ids: Array = []
 var party: Array = []
 var mode := "title"
 var menu_page := "pause"
@@ -82,12 +87,16 @@ func _ready() -> void:
     rng.randomize()
     inventory = InventoryScript.new()
     quests = QuestScript.new()
+    bestiary = BestiaryScript.new()
+    camp_system = CampScript.new()
     combat = CombatScript.new()
     save_system = SaveScript.new()
     world_maps = WorldMapScript.new()
     world_events = WorldEventScript.new()
     chapter_system = ChapterScript.new()
     transition_system = TransitionScript.new()
+    bestiary = BestiaryScript.new()
+    camp_system = CampScript.new()
     add_child(transition_system)
     var map_result: Dictionary = world_maps.load_catalog()
     if not map_result.ok:
@@ -205,6 +214,25 @@ func _check_portals() -> void:
 
 func _world_flags() -> Dictionary:
     return {
+        "sea_echoes_start":
+            quests.unlock("sea_echoes")
+            quests.start("sea_echoes")
+            _show_notice("Missão secundária: Ecos na Arrebentação.")
+        "sea_echoes_reward":
+            quests.complete("sea_echoes")
+            inventory.gold += 180
+            inventory.add("tideguard_spear")
+            quests.unlock("coral_memory")
+            _show_notice("Missão concluída! +180 Mon e Lança do Guardião das Marés.")
+        "coral_memory_start":
+            quests.start("coral_memory")
+            _show_notice("Missão secundária: Memórias de Coral.")
+        "coral_memory_reward":
+            quests.complete("coral_memory")
+            inventory.remove("coral_fragment", 2)
+            inventory.add("ocean_robe")
+            inventory.add("ryujin_scale")
+            _show_notice("Missão concluída! Manto das Profundezas e Escama de Ryujin recebidos.")
         "crystal_found": crystal_found,
         "boss_defeated": boss_defeated,
         "raiden_not_recruited": not raiden_recruited,
@@ -384,6 +412,20 @@ func _handle_world_input(key: int) -> void:
             mode = "menu"
             menu_page = "quests"
             menu_index = 0
+        KEY_B:
+            mode = "menu"
+            menu_page = "bestiary"
+            bestiary_ids = bestiary.records.keys()
+            bestiary_ids.sort()
+            menu_index = 0
+        KEY_G:
+            if camp_system.find_site(map_id, player_pos):
+                var rest_result: Dictionary = camp_system.rest(party, inventory.gold)
+                if rest_result.ok:
+                    inventory.gold = int(rest_result.gold)
+                _show_notice(str(rest_result.message))
+            else:
+                _show_notice("Não há um local seguro para acampar por perto.")
         KEY_C:
             mode = "menu"
             menu_page = "party"
@@ -486,15 +528,32 @@ func _interact_npc(npc_id: String) -> void:
             else:
                 _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
         "harbormaster":
-            _start_dialogue([
-                "Desde a última lua, o mar recuou e deixou à mostra a entrada das Grutas de Aomi.",
-                "Ninguém que entrou voltou. A jovem Nami conhece os antigos caminhos das marés."
-            ], "none")
+            _interact_harbormaster()
         "raiden":
             _start_dialogue([
                 "Finalmente alguém abriu a cela. Sou Raiden, ronin sem clã.",
                 "O guardião corrompeu este santuário. Vou lutar ao lado de vocês até que isso termine."
             ], "raiden_recruit")
+
+func _interact_harbormaster() -> void:
+    if chapter2_stage == 0:
+        _start_dialogue(["Desde a última lua, o mar recuou e deixou à mostra a entrada das Grutas de Aomi.", "Ninguém que entrou voltou. A jovem Nami conhece os antigos caminhos das marés."], "none")
+    elif quests.quests.get("sea_echoes", {}).get("status", "locked") == "locked":
+        _start_dialogue(["Os espíritos marinhos estão atacando os barcos. Derrotem três deles e poderemos voltar a pescar.", "Tragam notícias quando a arrebentação estiver tranquila."], "sea_echoes_start")
+    elif quests.quests.get("sea_echoes", {}).get("status", "") == "active":
+        if int(quests.quests["sea_echoes"].get("progress", 0)) >= 3:
+            _start_dialogue(["As águas estão mais calmas! Aceitem esta lança, forjada pelos antigos guardiões do porto."], "sea_echoes_reward")
+        else:
+            _start_dialogue(["Ainda há espíritos rondando os barcos. Vocês derrotaram %d de 3." % int(quests.quests["sea_echoes"].get("progress", 0))], "none")
+    elif quests.quests.get("coral_memory", {}).get("status", "locked") == "locked":
+        _start_dialogue(["Nami contou sobre fragmentos de coral que guardam memórias do santuário.", "Recuperem dois nas Grutas de Aomi. Os antigos artesãos saberão transformá-los em proteção."], "coral_memory_start")
+    elif quests.quests.get("coral_memory", {}).get("status", "") == "active":
+        if int(quests.quests["coral_memory"].get("progress", 0)) >= 2:
+            _start_dialogue(["Esses fragmentos ainda guardam a luz do oceano. Recebam este manto e esta escama como agradecimento."], "coral_memory_reward")
+        else:
+            _start_dialogue(["Precisamos de dois Fragmentos de Coral Antigo. Vocês encontraram %d." % int(quests.quests["coral_memory"].get("progress", 0))], "none")
+    else:
+        _start_dialogue(["O porto voltou a respirar. Agradecemos por proteger Mizuhama."], "none")
 
 func _start_dialogue(lines: Array, event_id: String) -> void:
     dialogue_lines.clear()
@@ -601,10 +660,24 @@ func _handle_menu_input(key: int) -> void:
             mode = "world"
         return
     var max_index := 0
-    if menu_page == "pause": max_index = 4
+    if menu_page == "pause": max_index = 5
+    elif menu_page == "bestiary": max_index = max(0, bestiary_ids.size() - 1)
     elif menu_page == "save_slots": max_index = 3
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
     elif menu_page == "quests": max_index = max(0, quests.quests.size() - 1)
+    elif menu_page == "bestiary":
+        if bestiary_ids.is_empty():
+            _text(Vector2(120, 125), "Nenhuma criatura registrada ainda.", 11)
+            _text(Vector2(120, 151), "Explore o mundo e enfrente inimigos para preencher o bestiário.", 8, Color(0.72,0.78,0.82))
+        else:
+            for i in range(bestiary_ids.size()):
+                var enemy_id := str(bestiary_ids[i])
+                var entry: Dictionary = bestiary.get_entry(enemy_id)
+                var y := 105 + i * 42
+                _text(Vector2(120, y), ("▶ " if i == menu_index else "  ") + str(entry.name), 10, Color(1,0.86,0.65) if i == menu_index else Color(0.83,0.84,0.88))
+                _text(Vector2(145, y + 16), "Encontros: %d  •  Vitórias: %d" % [entry.seen, entry.defeated], 8, Color(0.72,0.86,0.82))
+                if i == menu_index:
+                    _text(Vector2(120, 275), str(entry.description), 8, Color(0.70,0.85,0.86))
     elif menu_page == "party": max_index = max(0, party.size() - 1)
     if key == KEY_UP or key == KEY_W:
         menu_index = max(0, menu_index - 1)
@@ -622,6 +695,12 @@ func _handle_menu_input(key: int) -> void:
                 3:
                     effects_enabled = not effects_enabled
                 4:
+                    mode = "menu"
+                    menu_page = "bestiary"
+                    bestiary_ids = bestiary.records.keys()
+                    bestiary_ids.sort()
+                    menu_index = 0
+                5:
                     mode = "title"
         elif menu_page == "save_slots":
             if menu_index < 3:
@@ -805,6 +884,7 @@ func start_battle(enemy_ids: Array, boss: bool = false) -> void:
     if mode == "combat" or mode == "combat_end": return
     var encounter: Array = []
     for enemy_id in enemy_ids:
+        bestiary.register_encounter(str(enemy_id))
         var enemy: Dictionary = Database.enemy_data(str(enemy_id))
         if not enemy.is_empty(): encounter.append(enemy)
     if encounter.is_empty(): return
@@ -824,6 +904,12 @@ func _finish_battle() -> void:
         for enemy in combat.enemies:
             total_exp += int(enemy.get("exp", 0))
             total_gold += int(enemy.get("mon", 0))
+            bestiary.register_defeat(str(enemy.get("id", "")))
+            if str(enemy.get("id", "")) in ["tide_wisp", "coral_oni"] and quests.quests.get("sea_echoes", {}).get("status", "") == "active":
+                quests.add_progress("sea_echoes", 1)
+            if str(enemy.get("id", "")) == "coral_oni" and quests.quests.get("coral_memory", {}).get("status", "") == "active" and rng.randf() < 0.55:
+                if inventory.add("coral_fragment"):
+                    quests.add_progress("coral_memory", 1)
         inventory.gold += total_gold
         _grant_experience(total_exp)
         if rng.randf() < 0.35:
@@ -906,7 +992,9 @@ func _save_game(slot: int = 1) -> void:
         "collected_herbs":_herb_positions_to_data(),
         "play_time":play_time,
         "world_events":world_events.serialize(),
-        "chapter":chapter_system.serialize()
+        "chapter":chapter_system.serialize(),
+        "bestiary":bestiary.serialize(),
+        "camp":camp_system.serialize()
     }
     var result: Dictionary = save_system.save_slot(slot, payload)
     _show_notice(result.message)
@@ -942,6 +1030,10 @@ func _restore_game(data: Dictionary) -> void:
     world_events = WorldEventScript.new()
     world_events.deserialize(data.get("world_events", {}))
     chapter_system = ChapterScript.new()
+    bestiary = BestiaryScript.new()
+    bestiary.deserialize(data.get("bestiary", {}))
+    camp_system = CampScript.new()
+    camp_system.deserialize(data.get("camp", {}))
     if data.has("chapter"):
         chapter_system.deserialize(data.get("chapter", {}))
     elif quest_stage > 0:
@@ -1068,7 +1160,11 @@ func _draw_world() -> void:
     _draw_sorted()
     VisualFX.draw_world_ambience(self, map_id, visual_time)
     _draw_hud()
-    if notice != "":
+    if camp_system.find_site(map_id, player_pos):
+        _text(Vector2(18, 340), "G  •  ACAMPAR", 8, Color(0.92,0.78,0.55))
+        draw_circle(Vector2(320, 292), 7, Color(0.93,0.55,0.31,0.35))
+        draw_circle(Vector2(320, 292), 3, Color(1.0,0.75,0.42))
+    if notice != ":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
 
@@ -1244,7 +1340,7 @@ func _draw_menu() -> void:
     var heading := menu_page.to_upper()
     _text(Vector2(116, 70), heading, 15, Color(1.0,0.84,0.61))
     if menu_page == "pause":
-        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Sair para o título"]
+        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Bestiário", "Sair para o título"]
         for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
     elif menu_page == "save_slots":
         for i in range(3):
@@ -1271,7 +1367,9 @@ func _draw_menu() -> void:
             var member: Dictionary = party[i]
             _text(Vector2(120, 112+i*38), ("▶ " if i==menu_index else "  ")+"%s • %s • Nv.%d" % [member.name, member.role, member.level], 10, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
             _text(Vector2(145, 128+i*38), "HP %d/%d  MP %d/%d  ATK %d  DEF %d" % [member.hp, member.max_hp, member.mp, member.max_mp, member.atk, member.def], 8, Color(0.72,0.86,0.82))
-    _text(Vector2(116, 302), "↑↓ navegar  ENTER selecionar  ESC voltar", 9, Color(0.71,0.73,0.79))
+    var help := "↑↓ navegar  ENTER selecionar  ESC voltar"
+    if menu_page == "bestiary": help = "B ou ESC voltar • Registros de criaturas encontradas"
+    _text(Vector2(116, 302), help, 9, Color(0.71,0.73,0.79))
 
 func _draw_combat() -> void:
     draw_rect(Rect2(0, 0, 640, 360), Color(0.035, 0.04, 0.075), true)
