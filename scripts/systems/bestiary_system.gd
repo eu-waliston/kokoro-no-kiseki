@@ -24,7 +24,9 @@ func get_entry(enemy_id: String) -> Dictionary:
     if not is_known(enemy_id):
         return {"name":"Desconhecido","description":"Nenhum registro disponível.","seen":0,"defeated":0}
     var data: Dictionary = Database.enemy_data(enemy_id)
-    return {"name":data.get("name", enemy_id),"description":"Fraquezas: %s | Resistências: %s" % [", ".join(data.get("weaknesses", [])), ", ".join(data.get("resistances", []))],"seen":int(records[enemy_id].get("seen",0)),"defeated":int(records[enemy_id].get("defeated",0))}
+    var weaknesses := PackedStringArray(data.get("weaknesses", []))
+    var resistances := PackedStringArray(data.get("resistances", []))
+    return {"name":data.get("name", enemy_id),"description":"Fraquezas: %s | Resistências: %s" % [", ".join(weaknesses), ", ".join(resistances)],"seen":int(records[enemy_id].get("seen",0)),"defeated":int(records[enemy_id].get("defeated",0))}
 
 const Database = preload("res://scripts/data/game_database.gd")
 
