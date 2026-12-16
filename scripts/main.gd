@@ -1116,10 +1116,12 @@ func _draw_undersea_background() -> void:
         draw_circle(Vector2(x,y), 1.5 + float(i%3), Color(0.55,0.89,0.96,0.22))
 
 func draw_ellipse_placeholder(center: Vector2, radius: Vector2, color: Color) -> void:
-    draw_set_transform(center)
-    draw_set_transform(Vector2.ZERO)
-    draw_circle(center, maxf(radius.x, radius.y), Color(color.r,color.g,color.b,color.a*0.35))
-    draw_arc(center, radius.x, 0.0, TAU, 24, color, 1.0)
+    var points := PackedVector2Array()
+    for segment in range(24):
+        var angle := TAU * float(segment) / 24.0
+        points.append(center + Vector2(cos(angle) * radius.x, sin(angle) * radius.y))
+    draw_colored_polygon(points, color)
+    draw_arc(center, radius.x, 0.0, TAU, 24, color.lightened(0.18), 1.0)
 
 func _draw_sorted() -> void:
     # Quem tem a base mais baixa na tela é desenhado por último (na frente).
