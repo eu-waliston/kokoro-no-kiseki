@@ -24,6 +24,7 @@ var mode := "title"
 var menu_page := "pause"
 var menu_index := 0
 var title_index := 0
+var selected_save_slot := 1
 var combat_index := 0
 var sub_index := 0
 var target_index := 0
@@ -197,8 +198,7 @@ func _change_map(new_map: String, spawn: Vector2) -> void:
         "shrine": _play_music("boss" if not boss_defeated else "forest")
 
 func _check_encounters() -> void:
-    if mode != "world":
-        return
+    if mode != "world":        return
     if map_id == "shrine":
         if player_pos.x > 525 and not boss_defeated and quest_stage >= 2:
             start_battle(["guardian"], true)
@@ -397,8 +397,7 @@ func _interact_npc(npc_id: String) -> void:
                 ], "hikari_intro")
             elif quest_stage == 2 and boss_defeated:
                 _start_dialogue([
-                    "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",
-                    "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
+                    "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",                    "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
                     "Nossa jornada atravessará Yamatsukuni. Ainda há quatro selos esperando por nós."
                 ], "ending")
             else:
@@ -485,10 +484,14 @@ func _finish_dialogue() -> void:
 
 func _handle_menu_input(key: int) -> void:
     if key == KEY_ESCAPE:
-        mode = "world"
+        if menu_page == "save_slots":
+            _restore_menu_page("pause")
+        else:
+            mode = "world"
         return
     var max_index := 0
     if menu_page == "pause": max_index = 4
+    elif menu_page == "save_slots": max_index = 3
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
     elif menu_page == "quests": max_index = max(0, quests.quests.size() - 1)
     elif menu_page == "party": max_index = max(0, party.size() - 1)
@@ -502,14 +505,20 @@ func _handle_menu_input(key: int) -> void:
                 0:
                     mode = "world"
                 1:
-                    _save_game()
-                    mode = "world"
+                    _restore_menu_page("save_slots")
                 2:
                     _restore_menu_page("party")
                 3:
                     effects_enabled = not effects_enabled
                 4:
                     mode = "title"
+        elif menu_page == "save_slots":
+            if menu_index < 3:
+                selected_save_slot = menu_index + 1
+                _save_game(selected_save_slot)
+                mode = "world"
+            else:
+                _restore_menu_page("pause")
         elif menu_page == "inventory":
             var ids: Array = inventory.items.keys()
             if menu_index < ids.size():
@@ -597,8 +606,7 @@ func _handle_combat_input(key: int) -> void:
                     menu_page = "skills"
                     sub_index = 0
                 2:
-                    _combat_action("guard")
-                3:
+                    _combat_action("guard")                3:
                     menu_page = "items"
                     sub_index = 0
                 4:
@@ -756,7 +764,7 @@ func _recover_party() -> void:
         member.hp = max(1, int(int(member.max_hp) / 2))
         member.mp = max(1, int(int(member.max_mp) / 2))
 
-func _save_game() -> void:
+func _save_game(slot: int = 1) -> void:
     var payload := {
         "party":party,
         "inventory":inventory.serialize(),
@@ -772,7 +780,7 @@ func _save_game() -> void:
         "collected_herbs":_herb_positions_to_data(),
         "play_time":play_time
     }
-    var result: Dictionary = save_system.save_slot(1, payload)
+    var result: Dictionary = save_system.save_slot(slot, payload)
     _show_notice(result.message)
 
 func _herb_positions_to_data() -> Array:
@@ -797,8 +805,7 @@ func _restore_game(data: Dictionary) -> void:
     yume_recruited = bool(data.get("yume_recruited", false))
     side_quest_started = bool(data.get("side_quest_started", false))
     collected_herbs.clear()
-    for point in data.get("collected_herbs", []):
-        collected_herbs.append(Vector2(float(point.get("x", 0)), float(point.get("y", 0))))
+    for point in data.get("collected_herbs", []):        collected_herbs.append(Vector2(float(point.get("x", 0)), float(point.get("y", 0))))
     play_time = float(data.get("play_time", 0.0))
     if _is_blocked(player_pos):
         player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
@@ -997,8 +1004,7 @@ func _draw_dialogue() -> void:
         portrait_id = "elder"
     elif dialogue_event == "raiden_recruit":
         speaker = "RAIDEN"
-        portrait_id = "raiden"
-    var portrait: Texture2D = textures.get(portrait_id)
+        portrait_id = "raiden"    var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
@@ -1026,6 +1032,11 @@ func _draw_menu() -> void:
     if menu_page == "pause":
         var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Sair para o título"]
         for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+    elif menu_page == "save_slots":
+        for i in range(3):
+            var label := "Slot %d  •  %s" % [i + 1, "ocupado" if save_system.has_save(i + 1) else "vazio"]
+            _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+label, 11, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+        _text(Vector2(130, 221), ("▶ " if menu_index==3 else "  ")+"Voltar", 11, Color(1.0,0.86,0.65) if menu_index==3 else Color(0.83,0.84,0.88))
     elif menu_page == "inventory":
         var ids: Array = inventory.items.keys()
         if target_index < party.size():
