@@ -6,6 +6,7 @@ Separar dados de mapas, regras de eventos e progressão de capítulos do control
 ## Arquitetura
 - `WorldMapSystem`: catálogo externo em `data/maps/*.json`, colisões, NPCs, música, portais e pontos de entrada.
 - `WorldEventSystem`: validação de condições e registro de eventos de execução única.
+- `WorldTransitionSystem`: fade-out/fade-in, bloqueio de transições simultâneas e callback de troca.
 - `ChapterSystem`: capítulo atual, objetivos narrativos e capítulos concluídos.
 - `Main`: orquestra sistemas e renderização; não deve conter definições específicas de cada mapa.
 
@@ -23,3 +24,13 @@ O capítulo e a lista de capítulos concluídos são persistidos no save. Missõ
 
 ## Compatibilidade
 Os campos novos do save são opcionais na leitura, portanto saves anteriores continuam carregando com o capítulo Prólogo e eventos não registrados.
+
+## Testes
+
+Execute no Godot 4.x:
+
+```bash
+godot --headless --path . --script tests/world_refactor_test.gd
+```
+
+Resultado esperado: `KOKORO_WORLD_REFACTOR_OK`.
