@@ -3,7 +3,7 @@
   "name": "Bosque de Midori",
   "background": "",
   "music": {
-    "default": "forest"
+    "default": "midori"
   },
   "theme": "nature",
   "obstacles": [

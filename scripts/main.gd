@@ -14,6 +14,7 @@ const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
 const BestiaryScript = preload("res://scripts/systems/bestiary_system.gd")
 const CampScript = preload("res://scripts/systems/camp_system.gd")
+const AudioScript = preload("res://scripts/systems/audio_system.gd")
 
 const WORLD_SPEED := 118.0
 const RUN_MULTIPLIER := 1.5
@@ -31,6 +32,7 @@ var chapter_system
 var transition_system
 var bestiary
 var camp_system
+var audio_system
 var bestiary_ids: Array = []
 var party: Array = []
 var mode := "title"
@@ -73,7 +75,6 @@ var player_is_moving := false
 var player_animation_time := 0.0
 var textures: Dictionary = {}
 var backgrounds: Dictionary = {}
-var music_player: AudioStreamPlayer
 var current_music := ""
 var visual_time := 0.0
 var velocity := Vector2.ZERO
@@ -100,10 +101,9 @@ func _ready() -> void:
     if not map_result.ok:
         push_warning(str(map_result.message))
     _load_assets()
-    music_player = AudioStreamPlayer.new()
-    music_player.bus = "Master"
-    music_player.volume_db = -9.0
-    add_child(music_player)
+    audio_system = AudioScript.new()
+    add_child(audio_system)
+    _play_music("title")
     queue_redraw()
 
 func _load_assets() -> void:
@@ -237,6 +237,8 @@ func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     encounter_cooldown = 2.5
     encounter_roll_timer = 0.0
     var track: String = world_maps.get_music(map_id, _world_flags())
+    if effects_enabled:
+        audio_system.play_sfx("transition")
     _play_music(track)
 
 func _check_encounters() -> void:
@@ -293,26 +295,18 @@ func _check_encounters() -> void:
         start_battle(group)
 
 func _play_music(track: String) -> void:
-    if current_music == track or music_player == null:
+    if current_music == track or audio_system == null:
         return
-    var paths := {
-        "village":"res://assets/audio/village_theme.wav",
-        "forest":"res://assets/audio/forest_theme.wav",
-        "battle":"res://assets/audio/battle_theme.wav",
-        "boss":"res://assets/audio/boss_theme.wav",
-        "mizuhama":"res://assets/audio/village_theme.wav",
-        "aomi":"res://assets/audio/forest_theme.wav",
-        "undersea_boss":"res://assets/audio/boss_theme.wav"
+    var themes := {
+        "title":"title", "village":"village", "forest":"forest",
+        "shrine":"shrine", "battle":"battle", "boss":"boss",
+        "mizuhama":"mizuhama", "aomi":"aomi", "undersea_boss":"boss",
+        "undersea":"undersea", "midori":"midori", "shiro":"shiro",
+        "kuro":"kuro", "ending":"ending"
     }
-    if not paths.has(track):
+    if not themes.has(track):
         return
-    var stream = load(paths[track])
-    if stream is AudioStreamWAV:
-        stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
-        stream.loop_end = int(stream.data.size() / 2)
-    music_player.stop()
-    music_player.stream = stream
-    music_player.play()
+    audio_system.set_theme(str(themes[track]))
     current_music = track
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -808,7 +802,7 @@ func _handle_menu_input(key: int) -> void:
             mode = "world"
         return
     var max_index := 0
-    if menu_page == "pause": max_index = 5
+    if menu_page == "pause": max_index = 6
     elif menu_page == "bestiary": max_index = max(0, bestiary_ids.size() - 1)
     elif menu_page == "save_slots": max_index = 3
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
@@ -837,6 +831,9 @@ func _handle_menu_input(key: int) -> void:
                     menu_index = 0
                 5:
                     mode = "title"
+                6:
+                    audio_system.set_music_enabled(not audio_system.music_enabled)
+                    _show_notice("Trilha sonora %s." % ("ativada" if audio_system.music_enabled else "desativada"))
         elif menu_page == "save_slots":
             if menu_index < 3:
                 selected_save_slot = menu_index + 1
@@ -966,6 +963,10 @@ func _after_combat_action(outcome: Dictionary) -> void:
         _show_notice(str(outcome.get("message", "Ação inválida.")))
         return
     _spawn_combat_fx()
+    if effects_enabled and not combat.events.is_empty():
+        var first_event: Dictionary = combat.events[0]
+        var sound := "heal" if int(first_event.get("amount", 0)) > 0 else ("magic" if str(outcome.get("message", "")).contains("usa") else "hit")
+        audio_system.play_sfx(sound)
     if combat.is_over():
         mode = "combat_end"
         battle_reward = {"result":combat.result}
@@ -1030,10 +1031,14 @@ func start_battle(enemy_ids: Array, boss: bool = false) -> void:
     target_index = 0
     combat_fx.clear()
     mode = "combat"
+    if effects_enabled:
+        audio_system.play_sfx("boss" if boss else "confirm")
     _play_music("boss" if boss else "battle")
 
 func _finish_battle() -> void:
     if combat.result == "victory":
+        if effects_enabled:
+            audio_system.play_sfx("victory")
         var total_exp := 0
         var total_gold := 0
         for enemy in combat.enemies:
@@ -1567,7 +1572,7 @@ func _draw_menu() -> void:
     var heading := menu_page.to_upper()
     _text(Vector2(116, 70), heading, 15, Color(1.0,0.84,0.61))
     if menu_page == "pause":
-        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Bestiário", "Sair para o título"]
+        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Bestiário", "Sair para o título", "Trilha sonora: %s" % ("ligada" if audio_system.music_enabled else "desligada")]
         for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
     elif menu_page == "save_slots":
         for i in range(3):

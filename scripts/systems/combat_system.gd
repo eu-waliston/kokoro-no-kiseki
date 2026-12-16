@@ -3,6 +3,9 @@ extends RefCounted
 
 const Database = preload("res://scripts/data/game_database.gd")
 
+const BOSS_ENRAGE_CHANCE := 0.25
+const BOSS_ENRAGE_MULTIPLIER := 1.35
+
 var party: Array = []
 var enemies: Array = []
 var turn_index: int = 0
@@ -208,11 +211,12 @@ func _enemy_phase() -> void:
             break
         var target_index: int = targets[randi_range(0, targets.size() - 1)]
         var target: Dictionary = party[target_index]
-        var damage: int = maxi(1, int(int(enemy.atk) - int(target.def) / 2))
+        var raw_damage := float(enemy.atk) - float(target.def) * 0.5
+        var damage: int = maxi(1, int(raw_damage * randf_range(0.92, 1.08)))
         if bool(guarded.get(str(target.id), false)):
             damage = max(1, int(damage * 0.4))
-        if bool(enemy.get("boss", false)) and int(enemy.hp) < int(enemy.max_hp) / 2 and randf() < 0.35:
-            damage = int(damage * 1.6)
+        if bool(enemy.get("boss", false)) and int(enemy.hp) < int(enemy.max_hp) / 2 and randf() < BOSS_ENRAGE_CHANCE:
+            damage = int(damage * BOSS_ENRAGE_MULTIPLIER)
             _add_log("%s concentra energia sombria!" % enemy.name)
         _record("party", target_index, -mini(damage, int(target.hp)), true)
         target.hp = max(0, int(target.hp) - damage)
@@ -248,7 +252,8 @@ func _physical_damage(actor: Dictionary, target: Dictionary, multiplier: float) 
     return max(1, int(raw * randf_range(0.9, 1.1)))
 
 func _magic_damage(actor: Dictionary, target: Dictionary, multiplier: float, element: String) -> int:
-    var raw := float(actor.matk) * multiplier - float(target.def) * 0.25
+    var magic_defense := float(target.get("mdef", float(target.get("def", 0)) * 0.7))
+    var raw := float(actor.matk) * multiplier - magic_defense * 0.35
     var damage: int = maxi(1, int(raw * randf_range(0.92, 1.08)))
     if element in target.get("weaknesses", []):
         damage = int(damage * 1.5)

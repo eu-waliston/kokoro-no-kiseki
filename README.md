@@ -143,3 +143,17 @@ godot --headless --path . --script tests/chapter_expansion_test.gd
 godot --headless --path . --script tests/smoke_test.gd
 godot --headless --path . --script tests/big_fix_regression_test.gd
 ```
+
+
+## Etapa 06 — Polimento final
+
+A etapa final adiciona trilha sonora procedural original, efeitos sonoros de interface e combate, ambiências visuais por bioma e ajustes de balanceamento. O dano mágico considera MDEF e os picos de dano dos chefes foram suavizados. A trilha pode ser ligada/desligada no menu de pausa. Consulte [docs/ETAPA_06_POLIMENTO_FINAL.md](docs/ETAPA_06_POLIMENTO_FINAL.md).
+
+Validação:
+
+```bash
+godot --headless --path . --script tests/final_polish_test.gd
+godot --headless --path . --script tests/chapter_expansion_test.gd
+godot --headless --path . --script tests/smoke_test.gd
+godot --headless --path . --script tests/big_fix_regression_test.gd
+```
