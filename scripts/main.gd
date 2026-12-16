@@ -50,6 +50,10 @@ var play_time := 0.0
 var quest_stage := 0
 var crystal_found := false
 var boss_defeated := false
+var nami_recruited := false
+var chapter2_stage := 0
+var aomi_seal_open := false
+var ryujin_defeated := false
 var raiden_recruited := false
 var yume_recruited := false
 var side_quest_started := false
@@ -96,11 +100,11 @@ func _ready() -> void:
     queue_redraw()
 
 func _load_assets() -> void:
-    for map_key in ["village", "forest", "shrine"]:
+    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine"]:
         var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
-    for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
+    for sprite_id in ["akira", "hikari", "raiden", "yume", "nami", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
     for sprite_id in ["akira", "hikari", "raiden", "yume", "elder", "merchant"]:
         var path := "res://assets/sprites/%s_directional.png" % sprite_id
@@ -205,7 +209,9 @@ func _world_flags() -> Dictionary:
         "boss_defeated": boss_defeated,
         "raiden_not_recruited": not raiden_recruited,
         "quest_stage": quest_stage,
-        "map_id": map_id
+        "map_id": map_id,
+        "aomi_seal_open": aomi_seal_open,
+        "chapter2_stage": chapter2_stage
     }
 
 func _change_map(new_map: String, spawn: Vector2) -> void:
@@ -230,6 +236,23 @@ func _check_encounters() -> void:
         if player_pos.x > 525 and world_events.can_trigger("shrine_guardian", _world_flags()):
             start_battle(["guardian"], true)
         return
+    if map_id == "undersea_shrine":
+        if player_pos.x > 525 and not ryujin_defeated:
+            start_battle(["ryujin"], true)
+        elif encounter_cooldown <= 0.0 and player_pos.distance_to(Vector2(320, 180)) > 90.0:
+            encounter_roll_timer += get_process_delta_time()
+            if encounter_roll_timer >= 2.0:
+                encounter_roll_timer = 0.0
+                if rng.randf() < 0.16:
+                    start_battle(["tide_wisp", "coral_oni"] if rng.randf() < 0.5 else ["tide_wisp"])
+        return
+    if map_id == "aomi_caves" and encounter_cooldown <= 0.0:
+        encounter_roll_timer += get_process_delta_time()
+        if encounter_roll_timer >= 2.4:
+            encounter_roll_timer = 0.0
+            if rng.randf() < 0.18:
+                start_battle(["coral_oni"] if rng.randf() < 0.55 else ["tide_wisp", "tide_wisp"])
+        return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
         return
     encounter_roll_timer += get_process_delta_time()
@@ -248,7 +271,10 @@ func _play_music(track: String) -> void:
         "village":"res://assets/audio/village_theme.wav",
         "forest":"res://assets/audio/forest_theme.wav",
         "battle":"res://assets/audio/battle_theme.wav",
-        "boss":"res://assets/audio/boss_theme.wav"
+        "boss":"res://assets/audio/boss_theme.wav",
+        "mizuhama":"res://assets/audio/village_theme.wav",
+        "aomi":"res://assets/audio/forest_theme.wav",
+        "undersea_boss":"res://assets/audio/boss_theme.wav"
     }
     if not paths.has(track):
         return
@@ -328,6 +354,10 @@ func _new_game() -> void:
     raiden_recruited = false
     yume_recruited = false
     side_quest_started = false
+    nami_recruited = false
+    chapter2_stage = 0
+    aomi_seal_open = false
+    ryujin_defeated = false
     collected_herbs = [Vector2(135, 86), Vector2(270, 245), Vector2(500, 80)]
     play_time = 0.0
     _change_map("village", player_pos)
@@ -370,6 +400,13 @@ func _handle_world_input(key: int) -> void:
                 _show_notice(loaded.message)
 
 func _interact_world() -> void:
+    if map_id == "aomi_caves" and player_pos.distance_to(Vector2(320, 180)) < 42.0 and not aomi_seal_open:
+        _start_dialogue([
+            "Runas antigas cercam uma concha negra. A inscrição fala de uma maré que só responde a quem protege o oceano.",
+            "Nami reconhece o selo: é a chave que mantém fechado o caminho para o santuário submerso.",
+            "A água se ilumina. O selo de Aomi foi desfeito."
+        ], "aomi_seal")
+        return
     if map_id == "forest":
         for i in range(collected_herbs.size()):
             if player_pos.distance_to(collected_herbs[i]) < 27:
@@ -416,11 +453,12 @@ func _interact_npc(npc_id: String) -> void:
                     "Os espíritos estão inquietos. Precisamos investigar o fragmento que apareceu na floresta.",
                     "Não vou deixar você enfrentar isso sozinho. Minha energia espiritual pode ajudar."
                 ], "hikari_intro")
-            elif quest_stage == 2 and boss_defeated:
+            elif quest_stage == 2 and boss_defeated and chapter2_stage == 0:
                 _start_dialogue([
-                    "O guardião foi purificado. O fragmento voltou a brilhar, mas sua memória não foi restaurada.",                    "Os outros cristais estão enfraquecendo. O que aconteceu aqui foi apenas o começo.",
-                    "Nossa jornada atravessará Yamatsukuni. Ainda há quatro selos esperando por nós."
-                ], "ending")
+                    "O guardião foi purificado, mas o cristal revelou uma visão: o oceano está perdendo sua proteção.",
+                    "Em Mizuhama, as marés recuaram e pescadores desapareceram. A origem parece estar sob um santuário esquecido.",
+                    "Partiremos para o Porto de Mizuhama. Precisamos encontrar alguém que conheça as correntes antigas."
+                ], "chapter2_launch")
             else:
                 _start_dialogue(["Os cristais estão conectados. Precisamos entender o que os está corrompendo.", "A floresta ainda guarda respostas, Akira."], "none")
         "elder":
@@ -438,6 +476,20 @@ func _interact_npc(npc_id: String) -> void:
             mode = "shop"
             shop_stock = Database.shop_stock()
             selected_shop_item = 0
+        "nami":
+            if not nami_recruited:
+                _start_dialogue([
+                    "Meu nome é Nami. Sou guardiã das correntes de Mizuhama. As marés começaram a recuar sem motivo, e os pescadores desapareceram.",
+                    "As Grutas de Aomi escondem a origem dessa perturbação. Posso guiá-los, mas não enfrentarei aquilo sozinha.",
+                    "Se vamos até o santuário, lutarei ao lado de vocês."
+                ], "nami_recruit")
+            else:
+                _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
+        "harbormaster":
+            _start_dialogue([
+                "Desde a última lua, o mar recuou e deixou à mostra a entrada das Grutas de Aomi.",
+                "Ninguém que entrou voltou. A jovem Nami conhece os antigos caminhos das marés."
+            ], "none")
         "raiden":
             _start_dialogue([
                 "Finalmente alguém abriu a cela. Sou Raiden, ronin sem clã.",
@@ -493,6 +545,38 @@ func _finish_dialogue() -> void:
             quest_stage = 2
             quests.set_progress("main_crystal", 1)
             _show_notice("O caminho para o Santuário foi aberto.")
+        "chapter2_launch":
+            chapter_system.advance_to("chapter_02")
+            chapter2_stage = 1
+            quests.unlock("chapter_02_tides")
+            quests.start("chapter_02_tides")
+            _change_map("mizuhama", Vector2(320, 220))
+            _start_dialogue([
+                "PORTO DE MIZUHAMA — O cheiro de sal e madeira molhada anuncia uma nova jornada.",
+                "Ao longe, barcos abandonados balançam numa água estranhamente imóvel.",
+                "Encontre Nami e descubra o que aconteceu com os pescadores."
+            ], "chapter2_arrival")
+        "chapter2_arrival":
+            mode = "world"
+            _show_notice("Capítulo II iniciado: Ecos das Marés.")
+        "nami_recruit":
+            if not nami_recruited:
+                party.append(Database.character_data("nami"))
+                nami_recruited = true
+                _show_notice("Nami entrou para o grupo.")
+        "aomi_seal":
+            aomi_seal_open = true
+            chapter2_stage = 2
+            quests.set_progress("chapter_02_tides", 1)
+            _show_notice("O selo de Aomi foi aberto. O caminho submerso está livre.")
+        "ryujin_after":
+            ryujin_defeated = true
+            chapter2_stage = 3
+            quests.complete("chapter_02_tides")
+            chapter_system.complete_current()
+            _change_map("mizuhama", Vector2(320, 220))
+            _show_notice("Capítulo II concluído. As marés voltaram a respirar.")
+            mode = "world"
         "raiden_recruit":
             if not raiden_recruited:
                 party.append(Database.character_data("raiden"))
@@ -742,7 +826,16 @@ func _finish_battle() -> void:
         _grant_experience(total_exp)
         if rng.randf() < 0.35:
             inventory.add("healing_potion")
-        if combat.boss_battle:
+        if combat.boss_battle and map_id == "undersea_shrine":
+            ryujin_defeated = true
+            chapter2_stage = 3
+            _change_map("mizuhama", Vector2(320, 220))
+            _start_dialogue([
+                "Ryujin ruge uma última vez. A corrente escura se rompe e a água volta a fluir pelo santuário.",
+                "Nami: o oceano está livre. As almas dos pescadores poderão finalmente encontrar o caminho de volta.",
+                "Uma luz azul sobe das profundezas. O segundo cristal despertou."
+            ], "ryujin_after")
+        elif combat.boss_battle:
             boss_defeated = true
             quest_stage = 2
             _change_map("forest", Vector2(560, 180))
@@ -801,6 +894,10 @@ func _save_game(slot: int = 1) -> void:
         "quest_stage":quest_stage,
         "crystal_found":crystal_found,
         "boss_defeated":boss_defeated,
+        "nami_recruited":nami_recruited,
+        "chapter2_stage":chapter2_stage,
+        "aomi_seal_open":aomi_seal_open,
+        "ryujin_defeated":ryujin_defeated,
         "raiden_recruited":raiden_recruited,
         "yume_recruited":yume_recruited,
         "side_quest_started":side_quest_started,
@@ -830,6 +927,10 @@ func _restore_game(data: Dictionary) -> void:
     quest_stage = int(data.get("quest_stage", 0))
     crystal_found = bool(data.get("crystal_found", false))
     boss_defeated = bool(data.get("boss_defeated", false))
+    nami_recruited = bool(data.get("nami_recruited", false))
+    chapter2_stage = int(data.get("chapter2_stage", 0))
+    aomi_seal_open = bool(data.get("aomi_seal_open", false))
+    ryujin_defeated = bool(data.get("ryujin_defeated", false))
     raiden_recruited = bool(data.get("raiden_recruited", false))
     yume_recruited = bool(data.get("yume_recruited", false))
     side_quest_started = bool(data.get("side_quest_started", false))
@@ -843,8 +944,10 @@ func _restore_game(data: Dictionary) -> void:
         chapter_system.deserialize(data.get("chapter", {}))
     elif quest_stage > 0:
         chapter_system.advance_to("chapter_01")
+    if not world_maps.has_map(map_id):
+        map_id = "village"
     if _is_blocked(player_pos):
-        player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
+        player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180), "mizuhama": Vector2(320, 220), "aomi_caves": Vector2(42, 180), "undersea_shrine": Vector2(42, 180)}.get(map_id, player_pos)
     _play_music(world_maps.get_music(map_id, _world_flags()))
 
 func _show_notice(message: String) -> void:
@@ -946,6 +1049,20 @@ func _draw_world() -> void:
         _text(Vector2(245,18), "SANTUÁRIO ANTIGO", 10, Color(0.92,0.82,1.0))
         if not boss_defeated:
             _text(Vector2(270,295), "O guardião aguarda no altar...", 9, Color(0.93,0.75,1.0))
+    elif map_id == "mizuhama":
+        _draw_mizuhama_background()
+        _text(Vector2(250,18), "PORTO DE MIZUHAMA", 10, Color(0.76,0.91,1.0))
+        _text(Vector2(565,160), "GRUTAS →", 8, Color(0.70,0.89,1.0))
+    elif map_id == "aomi_caves":
+        _draw_aomi_background()
+        _text(Vector2(235,18), "GRUTAS DE AOMI", 10, Color(0.65,0.91,0.94))
+        _text(Vector2(560,160), "SANTUÁRIO →", 8, Color(0.65,0.91,0.94))
+        _text(Vector2(250,215), "ALTAR DAS MARÉS", 8, Color(0.80,0.94,1.0))
+    elif map_id == "undersea_shrine":
+        _draw_undersea_background()
+        _text(Vector2(220,18), "SANTUÁRIO SUBMERSO", 10, Color(0.58,0.88,1.0))
+        if not ryujin_defeated:
+            _text(Vector2(245,295), "Uma presença desperta nas profundezas...", 8, Color(0.63,0.86,1.0))
     _draw_sorted()
     VisualFX.draw_world_ambience(self, map_id, visual_time)
     _draw_hud()
