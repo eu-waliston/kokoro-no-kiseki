@@ -107,7 +107,7 @@ func _ready() -> void:
     queue_redraw()
 
 func _load_assets() -> void:
-    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine"]:
+    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine", "midori_grove", "midori_roots", "shiro_peak", "shiro_observatory", "kuro_wastes", "kuro_abyss"]:
         var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
@@ -213,6 +213,9 @@ func _check_portals() -> void:
 func _world_flags() -> Dictionary:
     return {
         "crystal_found": crystal_found,
+        "chapter3_ready": inventory.count("midori_seed") >= 3,
+        "chapter4_ready": inventory.count("shiro_bell") >= 3,
+        "chapter5_ready": inventory.count("kuro_memory") >= 3,
         "boss_defeated": boss_defeated,
         "raiden_not_recruited": not raiden_recruited,
         "quest_stage": quest_stage,
