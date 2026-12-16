@@ -521,6 +521,12 @@ func _nearest_npc() -> Dictionary:
 func _get_npcs() -> Array:
     return world_maps.get_npcs(map_id, _world_flags())
 
+func _has_party_member(character_id: String) -> bool:
+    for member in party:
+        if str(member.get("id", "")) == character_id:
+            return true
+    return false
+
 func _interact_npc(npc_id: String) -> void:
     match npc_id:
         "hikari":
@@ -567,19 +573,19 @@ func _interact_npc(npc_id: String) -> void:
         "sora":
             if quests.quests.get("chapter_03_midori", {}).get("status", "") == "completed":
                 _start_dialogue(["O Cristal Midori despertou. As Montanhas Celestiais revelarão a verdade que os guardiões esconderam."], "chapter4_launch")
-            elif not party.any(func(member): return str(member.get("id", "")) == "sora"):
+            elif not _has_party_member("sora"):
                 _start_dialogue(["Sou Sora, guardião do Bosque de Midori. As raízes perderam sua memória e os espíritos estão se voltando uns contra os outros.", "Encontrem as três sementes antigas. Eu os guiarei até a Raiz Ancestral."], "sora_recruit")
             else:
                 _start_dialogue(["A floresta se lembra de cada passo. As sementes apontam o caminho para a dungeon."], "none")
         "ren":
             if quests.quests.get("chapter_04_shiro", {}).get("status", "") == "completed":
                 _start_dialogue(["O Cristal Shiro mostrou a verdade. A última resposta está nas Terras Esquecidas."], "chapter5_launch")
-            elif not party.any(func(member): return str(member.get("id", "")) == "ren"):
+            elif not _has_party_member("ren"):
                 _start_dialogue(["Sou Ren, monge do último observatório. O Cristal Shiro guarda a verdade sobre os cinco guardiões.", "Acompanhem-me. Não permitirei que a história seja apagada novamente."], "ren_recruit")
             else:
                 _start_dialogue(["Os sinos celestes precisam ressoar juntos. Só então o observatório se abrirá."], "none")
         "mio":
-            if not party.any(func(member): return str(member.get("id", "")) == "mio"):
+            if not _has_party_member("mio"):
                 _start_dialogue(["Meu nome é Mio... ou era. As Terras Esquecidas levaram quase tudo que eu fui.", "Se recuperarem três fragmentos de memória, lembrarei como alcançar o coração do abismo."], "mio_recruit")
             else:
                 _start_dialogue(["Kage-no-Kami não é apenas uma sombra. Há uma história inteira escondida dentro dele."], "none")
@@ -698,7 +704,7 @@ func _finish_dialogue() -> void:
             mode = "world"
             _show_notice("Capítulo III iniciado: Vozes da Floresta.")
         "sora_recruit":
-            if not party.any(func(member): return str(member.get("id", "")) == "sora"):
+            if not _has_party_member("sora"):
                 party.append(Database.character_data("sora"))
             _show_notice("Sora entrou para o grupo.")
         "chapter4_launch":
@@ -713,7 +719,7 @@ func _finish_dialogue() -> void:
             mode = "world"
             _show_notice("Capítulo IV iniciado: O Último Guardião.")
         "ren_recruit":
-            if not party.any(func(member): return str(member.get("id", "")) == "ren"):
+            if not _has_party_member("ren"):
                 party.append(Database.character_data("ren"))
             _show_notice("Ren entrou para o grupo.")
         "chapter5_launch":
@@ -728,7 +734,7 @@ func _finish_dialogue() -> void:
             mode = "world"
             _show_notice("Capítulo V iniciado: O Coração Esquecido.")
         "mio_recruit":
-            if not party.any(func(member): return str(member.get("id", "")) == "mio"):
+            if not _has_party_member("mio"):
                 party.append(Database.character_data("mio"))
             _show_notice("Mio entrou para o grupo.")
         "crystal_found":
