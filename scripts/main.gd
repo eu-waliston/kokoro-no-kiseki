@@ -569,7 +569,7 @@ func _finish_dialogue() -> void:
         "aomi_seal":
             aomi_seal_open = true
             chapter2_stage = 2
-            quests.set_progress("chapter_02_tides", 1)
+            quests.set_progress("chapter_02_tides", 2)
             _show_notice("O selo de Aomi foi aberto. O caminho submerso está livre.")
         "ryujin_after":
             ryujin_defeated = true
@@ -831,6 +831,7 @@ func _finish_battle() -> void:
         if combat.boss_battle and map_id == "undersea_shrine":
             ryujin_defeated = true
             chapter2_stage = 3
+            quests.set_progress("chapter_02_tides", 3)
             _start_dialogue([
                 "Ryujin ruge uma última vez. A corrente escura se rompe e a água volta a fluir pelo santuário.",
                 "Nami: o oceano está livre. As almas dos pescadores poderão finalmente encontrar o caminho de volta.",
