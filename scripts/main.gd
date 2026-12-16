@@ -674,6 +674,19 @@ func _finish_dialogue() -> void:
             inventory.add("ocean_robe")
             inventory.add("ryujin_scale")
             _show_notice("Missão concluída! Manto das Profundezas e Escama de Ryujin recebidos.")
+        "midori_after":
+            chapter_system.complete_current()
+            mode = "world"
+            _show_notice("Capítulo III concluído. O caminho para Shiro foi revelado.")
+        "shiro_after":
+            chapter_system.complete_current()
+            mode = "world"
+            _show_notice("Capítulo IV concluído. O caminho para as Terras Esquecidas foi revelado.")
+        "kuro_after":
+            mode = "ending"
+            _play_music("village")
+            _show_notice("Os cinco cristais voltaram a ressoar. Yamatsukuni encontrou um novo equilíbrio.")
+            return
         "chapter3_launch":
             chapter_system.advance_to("chapter_03")
             quests.unlock("chapter_03_midori")
@@ -1021,7 +1034,22 @@ func _finish_battle() -> void:
         _grant_experience(total_exp)
         if rng.randf() < 0.35:
             inventory.add("healing_potion")
-        if combat.boss_battle and map_id == "undersea_shrine":
+        if combat.boss_battle and map_id == "midori_roots":
+            quests.complete("chapter_03_midori")
+            inventory.remove("midori_seed", inventory.count("midori_seed"))
+            _change_map("midori_grove", Vector2(585, 180))
+            _start_dialogue(["A serpente ancestral se desfaz em folhas luminosas. O Cristal Midori volta a pulsar.", "Sora: a floresta não esqueceu. Ela estava esperando alguém disposto a ouvir."], "midori_after")
+        elif combat.boss_battle and map_id == "shiro_observatory":
+            quests.complete("chapter_04_shiro")
+            inventory.remove("shiro_bell", inventory.count("shiro_bell"))
+            _change_map("shiro_peak", Vector2(585, 180))
+            _start_dialogue(["O guardião celestial baixa as asas. O Cristal Shiro revela a memória dos cinco guardiões.", "Ren: agora sabemos por que Kage-no-Kami foi selado. A última resposta está no vazio."], "shiro_after")
+        elif combat.boss_battle and map_id == "kuro_abyss":
+            quests.complete("chapter_05_kuro")
+            inventory.remove("kuro_memory", inventory.count("kuro_memory"))
+            chapter_system.complete_current()
+            _start_dialogue(["Kage-no-Kami encara Akira. A sombra não desaparece: ela finalmente é compreendida.", "Os cinco cristais ressoam, e a fronteira entre os mundos encontra um novo equilíbrio."], "kuro_after")
+        elif combat.boss_battle and map_id == "undersea_shrine":
             ryujin_defeated = true
             chapter2_stage = 3
             quests.set_progress("chapter_02_tides", 3)
@@ -1048,7 +1076,7 @@ func _finish_battle() -> void:
         _play_music("forest" if map_id == "forest" else "village")
     else:
         mode = "game_over"
-    if combat.boss_battle and combat.result == "victory":
+    if combat.boss_battle and combat.result == "victory" and dialogue_event.is_empty():
         dialogue_event = "boss_after"
     battle_reward.clear()
 
