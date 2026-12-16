@@ -87,6 +87,8 @@ func _process(delta: float) -> void:
         play_time += delta
         encounter_cooldown = max(0.0, encounter_cooldown - delta)
         _update_world(delta)
+    else:
+        player_is_moving = false
     queue_redraw()
 
 func _update_world(delta: float) -> void:
