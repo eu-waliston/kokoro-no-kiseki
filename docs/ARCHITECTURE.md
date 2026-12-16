@@ -50,3 +50,9 @@ As definições de Vila de Sakura, Floresta dos Espíritos e Santuário Antigo v
 ## Capítulo II
 
 O Capítulo II adiciona Porto de Mizuhama, Grutas de Aomi e Santuário Submerso ao catálogo de mapas. Nami é adicionada à base de personagens, e Ryujin à base de inimigos. O progresso do capítulo é controlado pelo estado da campanha e persistido no save; a missão do capítulo é incorporada a saves anteriores durante a desserialização.
+
+## Sistemas de progressão adicionais
+
+- `BestiarySystem` registra encontros e derrotas e persiste o catálogo descoberto.
+- `CampSystem` controla locais seguros, custo de descanso e contagem de descansos.
+- As missões secundárias de Mizuhama e Aomi são integradas ao `QuestSystem` e migradas para saves antigos.
