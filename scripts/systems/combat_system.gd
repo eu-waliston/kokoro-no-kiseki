@@ -29,6 +29,8 @@ func start(party_members: Array, enemy_definitions: Array, is_boss: bool = false
     guarded.clear()
     boss_battle = is_boss
     _skip_to_living_actor()
+    if living_party().is_empty():
+        result = "defeat"
     _add_log("A batalha começou! Escolha suas ações.")
 
 func current_actor() -> Dictionary:
@@ -145,20 +147,27 @@ func perform(action: String, target_index: int = 0, skill_id: String = "") -> Di
         _advance_turn()
     return {"ok":true, "message":message, "result":result}
 
-func apply_item(item_data: Dictionary, target_index: int = 0) -> Dictionary:
+func apply_item(item_data: Dictionary, target_index: int = -1) -> Dictionary:
     events.clear()
     if is_over() or current_actor().is_empty():
         return {"ok":false, "message":"Nenhuma ação disponível."}
+    if item_data.is_empty() or int(item_data.get("hp", 0)) <= 0 and int(item_data.get("mp", 0)) <= 0:
+        return {"ok":false, "message":"Esse item não restaura HP ou MP."}
     var actor: Dictionary = party[turn_index]
-    var target := actor
-    if target_index >= 0 and target_index < party.size():
-        target = party[target_index]
-    var hp_gain := int(item_data.get("hp", 0))
-    var mp_gain := int(item_data.get("mp", 0))
+    var safe_target := turn_index if target_index < 0 else target_index
+    if safe_target < 0 or safe_target >= party.size() or int(party[safe_target].get("hp", 0)) <= 0:
+        return {"ok":false, "message":"Escolha um aliado consciente."}
+    var target: Dictionary = party[safe_target]
+    var hp_gain := maxi(0, int(item_data.get("hp", 0)))
+    var mp_gain := maxi(0, int(item_data.get("mp", 0)))
     var old_hp := int(target.hp)
     var old_mp := int(target.mp)
+    if old_hp >= int(target.max_hp) and old_mp >= int(target.max_mp):
+        return {"ok":false, "message":"Esse aliado já está com HP e MP completos."}
     target.hp = min(int(target.max_hp), int(target.hp) + hp_gain)
     target.mp = min(int(target.max_mp), int(target.mp) + mp_gain)
+    if int(target.hp) == old_hp and int(target.mp) == old_mp:
+        return {"ok":false, "message":"Esse item não teria efeito nesse aliado."}
     _record("party", party.find(target), int(target.hp) - old_hp)
     var message := "%s usa %s em %s." % [actor.name, item_data.get("name", "Item"), target.name]
     if int(target.hp) > old_hp:
@@ -166,8 +175,10 @@ func apply_item(item_data: Dictionary, target_index: int = 0) -> Dictionary:
     if int(target.mp) > old_mp:
         message += " +%d MP" % (int(target.mp) - old_mp)
     _add_log(message)
-    _advance_turn()
-    return {"ok":true, "message":message}
+    _check_battle_end()
+    if result == "":
+        _advance_turn()
+    return {"ok":true, "message":message, "result":result}
 
 func _advance_turn() -> void:
     turn_index += 1
