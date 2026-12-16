@@ -2,11 +2,11 @@ extends RefCounted
 
 static func character_data(character_id: String) -> Dictionary:
     var records := {
-        "akira": {"id":"akira", "name":"Akira", "role":"Espadachim", "max_hp":125, "max_mp":32, "atk":18, "def":12, "matk":8, "mdef":10, "spd":14, "luk":8, "level":1, "exp":0, "sprite":"akira", "skills":["quick_slash", "flame_blade"]},
-        "hikari": {"id":"hikari", "name":"Hikari", "role":"Sacerdotisa", "max_hp":98, "max_mp":72, "atk":9, "def":10, "matk":20, "mdef":17, "spd":11, "luk":12, "level":1, "exp":0, "sprite":"hikari", "skills":["mend", "spirit_wave"]},
-        "raiden": {"id":"raiden", "name":"Raiden", "role":"Ronin", "max_hp":160, "max_mp":28, "atk":22, "def":18, "matk":5, "mdef":8, "spd":8, "luk":7, "level":2, "exp":45, "sprite":"raiden", "skills":["heavy_strike", "counter_stance"]},
-        "yume": {"id":"yume", "name":"Yume", "role":"Kitsune", "max_hp":92, "max_mp":90, "atk":8, "def":9, "matk":23, "mdef":18, "spd":16, "luk":18, "level":2, "exp":45, "sprite":"yume", "skills":["fox_fire", "mend"]},
-        "nami": {"id":"nami", "name":"Nami", "role":"Oráculo das Marés", "max_hp":112, "max_mp":86, "atk":10, "def":12, "matk":22, "mdef":20, "spd":13, "luk":15, "level":5, "exp":0, "sprite":"nami", "skills":["tide_lance", "sea_blessing", "storm_call"]}
+        "akira": {"id":"akira", "name":"Akira", "role":"Espadachim", "max_hp":125, "max_mp":32, "atk":18, "def":12, "matk":8, "mdef":10, "spd":14, "luk":8, "level":1, "exp":0, "sprite":"akira", "skills":["quick_slash", "flame_blade", "water_cut"]},
+        "hikari": {"id":"hikari", "name":"Hikari", "role":"Sacerdotisa", "max_hp":98, "max_mp":72, "atk":9, "def":10, "matk":20, "mdef":17, "spd":11, "luk":12, "level":1, "exp":0, "sprite":"hikari", "skills":["mend", "spirit_wave", "spirit_barrier"]},
+        "raiden": {"id":"raiden", "name":"Raiden", "role":"Ronin", "max_hp":160, "max_mp":28, "atk":22, "def":18, "matk":5, "mdef":8, "spd":8, "luk":7, "level":2, "exp":45, "sprite":"raiden", "skills":["heavy_strike", "counter_stance", "moonlight_pulse"]},
+        "yume": {"id":"yume", "name":"Yume", "role":"Kitsune", "max_hp":92, "max_mp":90, "atk":8, "def":9, "matk":23, "mdef":18, "spd":16, "luk":18, "level":2, "exp":45, "sprite":"yume", "skills":["fox_fire", "mend", "moonlight_pulse"]},
+        "nami": {"id":"nami", "name":"Nami", "role":"Oráculo das Marés", "max_hp":112, "max_mp":86, "atk":10, "def":12, "matk":22, "mdef":20, "spd":13, "luk":15, "level":5, "exp":0, "sprite":"nami", "skills":["tide_lance", "sea_blessing", "storm_call", "water_cut"]}
     }
     if not records.has(character_id):
         return {}
@@ -49,7 +49,10 @@ static func skill_data(skill_id: String) -> Dictionary:
         "fox_fire": {"id":"fox_fire", "name":"Fogo das Raposas", "type":"magic", "element":"fire", "cost":16, "power":2.0, "description":"Chamas ilusórias atingem um inimigo."},
         "tide_lance": {"id":"tide_lance", "name":"Lança da Maré", "type":"magic", "element":"water", "cost":14, "power":1.9, "description":"Concentra água espiritual em um golpe."},
         "sea_blessing": {"id":"sea_blessing", "name":"Bênção do Oceano", "type":"heal", "element":"water", "cost":18, "power":2.1, "description":"Uma corrente serena restaura as forças do grupo."},
-        "storm_call": {"id":"storm_call", "name":"Chamado da Tempestade", "type":"magic_all", "element":"lightning", "cost":26, "power":1.55, "description":"Invoca relâmpagos contra todos os inimigos."}
+        "storm_call": {"id":"storm_call", "name":"Chamado da Tempestade", "type":"magic_all", "element":"lightning", "cost":26, "power":1.55, "description":"Invoca relâmpagos contra todos os inimigos."},
+        "water_cut": {"id":"water_cut", "name":"Corte da Correnteza", "type":"magic", "element":"water", "cost":13, "power":1.8, "description":"Uma lâmina líquida atravessa a defesa espiritual."},
+        "spirit_barrier": {"id":"spirit_barrier", "name":"Barreira Espiritual", "type":"guard", "element":"spirit", "cost":12, "power":0.0, "description":"Ergue uma proteção espiritual contra o próximo ataque."},
+        "moonlight_pulse": {"id":"moonlight_pulse", "name":"Pulso do Luar", "type":"magic_all", "element":"spirit", "cost":24, "power":1.45, "description":"Uma onda de luz lunar atinge todos os inimigos."}
     }
     return skills.get(skill_id, {}).duplicate(true)
 
@@ -60,7 +63,11 @@ static func item_data(item_id: String) -> Dictionary:
         "sacred_herb": {"id":"sacred_herb", "name":"Erva Sagrada", "type":"quest", "price":0, "hp":0, "mp":0, "description":"Uma erva rara que cresce na Floresta dos Espíritos."},
         "mon_charm": {"id":"mon_charm", "name":"Amuleto de Mon", "type":"accessory", "slot":"accessory", "price":120, "hp":0, "mp":0, "bonuses":{"mdef":2,"luk":3}, "description":"Um pequeno amuleto para viajantes."},
         "iron_katana": {"id":"iron_katana", "name":"Katana de Ferro", "type":"weapon", "slot":"weapon", "price":95, "hp":0, "mp":0, "bonuses":{"atk":4}, "description":"Uma lâmina simples, firme e confiável."},
-        "guardian_armor": {"id":"guardian_armor", "name":"Armadura do Guardião", "type":"armor", "slot":"armor", "price":160, "hp":0, "mp":0, "bonuses":{"def":5,"mdef":2}, "description":"Uma armadura leve reforçada com energia espiritual."}
+        "guardian_armor": {"id":"guardian_armor", "name":"Armadura do Guardião", "type":"armor", "slot":"armor", "price":160, "hp":0, "mp":0, "bonuses":{"def":5,"mdef":2}, "description":"Uma armadura leve reforçada com energia espiritual."},
+        "tideguard_spear": {"id":"tideguard_spear", "name":"Lança do Guardião das Marés", "type":"weapon", "slot":"weapon", "price":0, "hp":0, "mp":0, "bonuses":{"atk":7,"matk":3}, "description":"Uma arma rara forjada para proteger as correntes de Mizuhama."},
+        "ocean_robe": {"id":"ocean_robe", "name":"Manto das Profundezas", "type":"armor", "slot":"armor", "price":0, "hp":0, "mp":0, "bonuses":{"def":4,"mdef":7,"max_mp":8}, "description":"Tecido com fios de coral e bênçãos oceânicas."},
+        "ryujin_scale": {"id":"ryujin_scale", "name":"Escama de Ryujin", "type":"accessory", "slot":"accessory", "price":0, "hp":0, "mp":0, "bonuses":{"def":3,"mdef":5,"luk":2}, "description":"Uma escama que ainda pulsa com a força do dragão."},
+        "coral_fragment": {"id":"coral_fragment", "name":"Fragmento de Coral Antigo", "type":"quest", "price":0, "hp":0, "mp":0, "description":"Um fragmento raro encontrado em corais tocados pela energia espiritual."}
     }
     return items.get(item_id, {}).duplicate(true)
 
