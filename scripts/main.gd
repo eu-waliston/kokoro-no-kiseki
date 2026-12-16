@@ -382,6 +382,8 @@ func _handle_dialogue_input(key: int) -> void:
     if key != KEY_ENTER and key != KEY_SPACE and key != KEY_E:
         return
     dialogue_index += 1
+    if dialogue_index < dialogue_lines.size():
+        dialogue_reveal = 0.0
     if dialogue_index >= dialogue_lines.size():
         _finish_dialogue()
 
