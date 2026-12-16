@@ -6,6 +6,9 @@ const InventoryScript = preload("res://scripts/systems/inventory_system.gd")
 const QuestScript = preload("res://scripts/systems/quest_system.gd")
 const CombatScript = preload("res://scripts/systems/combat_system.gd")
 const SaveScript = preload("res://scripts/systems/save_system.gd")
+const WorldMapScript = preload("res://scripts/systems/world_map_system.gd")
+const WorldEventScript = preload("res://scripts/systems/world_event_system.gd")
+const ChapterScript = preload("res://scripts/systems/chapter_system.gd")
 const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
 
@@ -19,6 +22,11 @@ var inventory
 var quests
 var combat
 var save_system
+var world_maps
+var world_events
+var chapter_system
+var transition_alpha := 0.0
+var is_transitioning := false
 var party: Array = []
 var mode := "title"
 var menu_page := "pause"
@@ -72,6 +80,12 @@ func _ready() -> void:
     quests = QuestScript.new()
     combat = CombatScript.new()
     save_system = SaveScript.new()
+    world_maps = WorldMapScript.new()
+    world_events = WorldEventScript.new()
+    chapter_system = ChapterScript.new()
+    var map_result: Dictionary = world_maps.load_catalog()
+    if not map_result.ok:
+        push_warning(str(map_result.message))
     _load_assets()
     music_player = AudioStreamPlayer.new()
     music_player.bus = "Master"
@@ -80,9 +94,10 @@ func _ready() -> void:
     queue_redraw()
 
 func _load_assets() -> void:
-    backgrounds["village"] = load("res://assets/backgrounds/village.png")
-    backgrounds["forest"] = load("res://assets/backgrounds/forest.png")
-    backgrounds["shrine"] = load("res://assets/backgrounds/shrine.png")
+    for map_key in ["village", "forest", "shrine"]:
+        var background_path := world_maps.get_background_path(map_key)
+        if not background_path.is_empty():
+            backgrounds[map_key] = load(background_path)
     for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
     for sprite_id in ["akira", "hikari", "raiden", "yume", "elder", "merchant"]:
@@ -119,6 +134,9 @@ func _process(delta: float) -> void:
 
 func _update_world(delta: float) -> void:
     player_is_moving = false
+    if is_transitioning:
+        velocity = Vector2.ZERO
+        return
     var direction := Vector2.ZERO
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): direction.x -= 1.0
     if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): direction.x += 1.0
@@ -157,14 +175,9 @@ func _update_world(delta: float) -> void:
 func _is_blocked(pos: Vector2) -> bool:
     if pos.x < 12 or pos.x > 628 or pos.y < 25 or pos.y > 344:
         return true
-    var obstacles := {
-        "village": [Rect2(30, 80, 110, 60), Rect2(480, 80, 110, 60), Rect2(60, 250, 110, 60), Rect2(496, 262, 108, 60), Rect2(311, 76, 10, 10), Rect2(371, 76, 10, 10), Rect2(219, 90, 12, 14), Rect2(424, 105, 12, 14), Rect2(209, 290, 12, 14), Rect2(614, 65, 12, 14), Rect2(-1, 180, 12, 14), Rect2(49, 135, 6, 8), Rect2(567, 123, 6, 8), Rect2(445, 247, 6, 8)],
-        "forest": [Rect2(0, 0, 640, 48), Rect2(566, 142, 10, 10), Rect2(626, 142, 10, 10), Rect2(29, 100, 12, 14), Rect2(194, 120, 12, 14), Rect2(64, 290, 12, 14), Rect2(164, 320, 12, 14), Rect2(394, 290, 12, 14), Rect2(474, 325, 12, 14), Rect2(579, 280, 12, 14), Rect2(309, 105, 12, 14)],
-        "shrine": [Rect2(0, 0, 640, 62), Rect2(548, 118, 92, 124), Rect2(88, 96, 24, 16), Rect2(88, 276, 24, 16), Rect2(238, 96, 24, 16), Rect2(238, 276, 24, 16), Rect2(378, 96, 24, 16), Rect2(378, 276, 24, 16), Rect2(488, 96, 24, 16), Rect2(488, 276, 24, 16)],
-    }
     # O personagem ocupa uma área nos pés, não apenas um ponto.
     var feet := Rect2(pos.x - 8, pos.y - 8, 16, 10)
-    for area in obstacles.get(map_id, []):
+    for area in world_maps.get_obstacles(map_id):
         if area.intersects(feet):
             return true
     for npc in _get_npcs():
@@ -173,34 +186,54 @@ func _is_blocked(pos: Vector2) -> bool:
     return false
 
 func _check_portals() -> void:
-    if map_id == "village" and player_pos.x > 610 and player_pos.y > 130 and player_pos.y < 235:
-        _change_map("forest", Vector2(35, 180))
-    elif map_id == "forest" and player_pos.x < 20:
-        _change_map("village", Vector2(585, 180))
-    elif map_id == "forest" and player_pos.x > 610 and player_pos.y > 110 and player_pos.y < 225:
-        if crystal_found:
-            _change_map("shrine", Vector2(75, 180))
-        else:
-            player_pos.x = 600
-            _show_notice("O caminho está selado. O fragmento precisa despertar.")
-    elif map_id == "shrine" and player_pos.x < 20:
-        _change_map("forest", Vector2(580, 180))
+    var portal := world_maps.find_portal(map_id, player_pos, _world_flags())
+    if portal.is_empty():
+        return
+    if bool(portal.get("blocked", false)):
+        player_pos.x = 600.0 if player_pos.x > 320.0 else 20.0
+        _show_notice(str(portal.get("message", "O caminho está fechado.")))
+        return
+    var destination := str(portal.get("target", ""))
+    if world_maps.has_map(destination):
+        _change_map(destination, portal.get("spawn", Vector2(32, 180)))
+
+func _world_flags() -> Dictionary:
+    return {
+        "crystal_found": crystal_found,
+        "boss_defeated": boss_defeated,
+        "raiden_not_recruited": not raiden_recruited,
+        "quest_stage": quest_stage,
+        "map_id": map_id
+    }
 
 func _change_map(new_map: String, spawn: Vector2) -> void:
+    if not world_maps.has_map(new_map):
+        _show_notice("Mapa indisponível: %s" % new_map)
+        return
+    if is_transitioning:
+        return
+    is_transitioning = true
+    var tween := create_tween()
+    tween.tween_property(self, "transition_alpha", 1.0, 0.18)
+    tween.tween_callback(func(): _apply_map_change(new_map, spawn))
+    tween.tween_property(self, "transition_alpha", 0.0, 0.22)
+    tween.tween_callback(func(): is_transitioning = false)
+
+func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     map_id = new_map
     player_pos = spawn
     velocity = Vector2.ZERO
     encounter_cooldown = 2.5
     encounter_roll_timer = 0.0
-    match map_id:
-        "village": _play_music("village")
-        "forest": _play_music("forest")
-        "shrine": _play_music("boss" if not boss_defeated else "forest")
+    var track := world_maps.get_music(map_id, _world_flags())
+    _play_music(track)
 
 func _check_encounters() -> void:
-    if mode != "world":        return
+    if mode != "world" or is_transitioning:
+        return
     if map_id == "shrine":
-        if player_pos.x > 525 and not boss_defeated and quest_stage >= 2:
+        if player_pos.x > 525 and world_events.can_trigger("shrine_guardian", _world_flags()):
+            world_events.mark_triggered("shrine_guardian")
             start_battle(["guardian"], true)
         return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
@@ -284,6 +317,9 @@ func _handle_title_input(key: int) -> void:
 
 func _new_game() -> void:
     party = Database.starting_party()
+    world_events = WorldEventScript.new()
+    chapter_system = ChapterScript.new()
+    chapter_system.start_new_campaign()
     inventory = InventoryScript.new()
     inventory.gold = 80
     inventory.add("healing_potion", 3)
@@ -350,7 +386,7 @@ func _interact_world() -> void:
                 else:
                     _show_notice("Inventário cheio.")
                 return
-        if not crystal_found and player_pos.distance_to(Vector2(492, 83)) < 42:
+        if player_pos.distance_to(Vector2(492, 83)) < 42 and world_events.can_trigger("forest_crystal", _world_flags()):
             _start_dialogue([
                 "Um fragmento rubro pulsa entre as raízes de uma árvore antiga.",
                 "Ao tocá-lo, Akira ouve uma voz: 'O primeiro selo despertou. Procure o santuário.'",
@@ -375,21 +411,12 @@ func _nearest_npc() -> Dictionary:
     return nearest
 
 func _get_npcs() -> Array:
-    if map_id == "village":
-        return [
-            {"id":"hikari", "pos":Vector2(335, 192), "sprite":"hikari", "name":"Hikari"},
-            {"id":"elder", "pos":Vector2(190, 127), "sprite":"elder", "name":"Ancião"},
-            {"id":"merchant", "pos":Vector2(454, 240), "sprite":"merchant", "name":"Mercador"}
-        ]
-    if map_id == "shrine":
-        if not raiden_recruited:
-            return [{"id":"raiden", "pos":Vector2(178, 145), "sprite":"raiden", "name":"Raiden"}]
-    return []
+    return world_maps.get_npcs(map_id, _world_flags())
 
 func _interact_npc(npc_id: String) -> void:
     match npc_id:
         "hikari":
-            if quest_stage == 0:
+            if quest_stage == 0 and world_events.can_trigger("village_hikari_intro", _world_flags()):
                 _start_dialogue([
                     "Akira... você também sentiu aquela presença? O cristal do santuário está enfraquecendo.",
                     "Os espíritos estão inquietos. Precisamos investigar o fragmento que apareceu na floresta.",
@@ -446,6 +473,8 @@ func _handle_dialogue_input(key: int) -> void:
 func _finish_dialogue() -> void:
     match dialogue_event:
         "hikari_intro":
+            world_events.mark_triggered("village_hikari_intro")
+            chapter_system.advance_to("chapter_01")
             quest_stage = 1
             quests.start("main_crystal")
             _show_notice("Nova missão: O Fragmento Desperto.")
@@ -465,6 +494,7 @@ func _finish_dialogue() -> void:
                 yume_recruited = true
             _show_notice("+90 Mon, 2 Poções e Yume se juntou ao grupo!")
         "crystal_found":
+            world_events.mark_triggered("forest_crystal")
             crystal_found = true
             quest_stage = 2
             quests.set_progress("main_crystal", 1)
@@ -476,6 +506,7 @@ func _finish_dialogue() -> void:
                 _show_notice("Raiden entrou para o grupo.")
         "ending":
             quests.complete("main_crystal")
+            chapter_system.complete_current()
             mode = "ending"
             _play_music("village")
             return
@@ -780,7 +811,9 @@ func _save_game(slot: int = 1) -> void:
         "yume_recruited":yume_recruited,
         "side_quest_started":side_quest_started,
         "collected_herbs":_herb_positions_to_data(),
-        "play_time":play_time
+        "play_time":play_time,
+        "world_events":world_events.serialize(),
+        "chapter":chapter_system.serialize()
     }
     var result: Dictionary = save_system.save_slot(slot, payload)
     _show_notice(result.message)
@@ -809,9 +842,13 @@ func _restore_game(data: Dictionary) -> void:
     collected_herbs.clear()
     for point in data.get("collected_herbs", []):        collected_herbs.append(Vector2(float(point.get("x", 0)), float(point.get("y", 0))))
     play_time = float(data.get("play_time", 0.0))
+    world_events = WorldEventScript.new()
+    world_events.deserialize(data.get("world_events", {}))
+    chapter_system = ChapterScript.new()
+    chapter_system.deserialize(data.get("chapter", {}))
     if _is_blocked(player_pos):
         player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
-    _play_music(map_id if map_id != "shrine" else "boss")
+    _play_music(world_maps.get_music(map_id, _world_flags()))
 
 func _show_notice(message: String) -> void:
     notice = message
@@ -839,6 +876,8 @@ func _draw() -> void:
         "ending": _draw_ending()
         "game_over": _draw_game_over()
         "credits": _draw_credits()
+    if transition_alpha > 0.001:
+        draw_rect(Rect2(Vector2.ZERO, VIEW_SIZE), Color(0.008, 0.01, 0.025, transition_alpha), true)
 
 func _text(pos: Vector2, value: String, size: int = 12, color: Color = Color(0.94, 0.91, 0.84)) -> void:
     draw_string(ThemeDB.fallback_font, pos + Vector2(1, 1), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.015, 0.02, 0.035, 0.88))
@@ -975,9 +1014,10 @@ func _draw_hud() -> void:
         _text(Vector2(154, 56), "%d/%d" % [main_member.mp, main_member.max_mp], 7, Color(0.79, 0.86, 1.0))
     _text(Vector2(20, 70), "◈ %d Mon" % inventory.gold, 8, Color(1.0, 0.82, 0.52))
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
-    _panel(Rect2(390, 8, 242, 44), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
-    _text(Vector2(403, 24), "JORNADA ATUAL", 7, Color(0.83, 0.67, 0.49))
-    _text(Vector2(403, 40), objective, 9, Color(0.97, 0.90, 0.78))
+    _panel(Rect2(390, 8, 242, 52), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
+    _text(Vector2(403, 22), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
+    _text(Vector2(403, 39), "JORNADA ATUAL", 7, Color(0.83, 0.67, 0.49))
+    _text(Vector2(403, 53), objective, 8, Color(0.97, 0.90, 0.78))
     draw_rect(Rect2(8, 332, 624, 20), Color(0.018, 0.025, 0.045, 0.82), true)
     draw_line(Vector2(8, 332), Vector2(632, 332), Color(0.70, 0.53, 0.42, 0.42), 1.0)
     _text(Vector2(17, 346), "SHIFT correr   E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
