@@ -95,8 +95,6 @@ func _ready() -> void:
     world_events = WorldEventScript.new()
     chapter_system = ChapterScript.new()
     transition_system = TransitionScript.new()
-    bestiary = BestiaryScript.new()
-    camp_system = CampScript.new()
     add_child(transition_system)
     var map_result: Dictionary = world_maps.load_catalog()
     if not map_result.ok:
@@ -665,19 +663,6 @@ func _handle_menu_input(key: int) -> void:
     elif menu_page == "save_slots": max_index = 3
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
     elif menu_page == "quests": max_index = max(0, quests.quests.size() - 1)
-    elif menu_page == "bestiary":
-        if bestiary_ids.is_empty():
-            _text(Vector2(120, 125), "Nenhuma criatura registrada ainda.", 11)
-            _text(Vector2(120, 151), "Explore o mundo e enfrente inimigos para preencher o bestiário.", 8, Color(0.72,0.78,0.82))
-        else:
-            for i in range(bestiary_ids.size()):
-                var enemy_id := str(bestiary_ids[i])
-                var entry: Dictionary = bestiary.get_entry(enemy_id)
-                var y := 105 + i * 42
-                _text(Vector2(120, y), ("▶ " if i == menu_index else "  ") + str(entry.name), 10, Color(1,0.86,0.65) if i == menu_index else Color(0.83,0.84,0.88))
-                _text(Vector2(145, y + 16), "Encontros: %d  •  Vitórias: %d" % [entry.seen, entry.defeated], 8, Color(0.72,0.86,0.82))
-                if i == menu_index:
-                    _text(Vector2(120, 275), str(entry.description), 8, Color(0.70,0.85,0.86))
     elif menu_page == "party": max_index = max(0, party.size() - 1)
     if key == KEY_UP or key == KEY_W:
         menu_index = max(0, menu_index - 1)
@@ -1162,9 +1147,9 @@ func _draw_world() -> void:
     _draw_hud()
     if camp_system.find_site(map_id, player_pos):
         _text(Vector2(18, 340), "G  •  ACAMPAR", 8, Color(0.92,0.78,0.55))
-        draw_circle(Vector2(320, 292), 7, Color(0.93,0.55,0.31,0.35))
-        draw_circle(Vector2(320, 292), 3, Color(1.0,0.75,0.42))
-    if notice != ":
+        draw_circle(player_pos, 7, Color(0.93,0.55,0.31,0.35))
+        draw_circle(player_pos, 3, Color(1.0,0.75,0.42))
+    if notice != "":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
 
@@ -1362,6 +1347,19 @@ func _draw_menu() -> void:
             var q: Dictionary = values[i]
             _text(Vector2(120, 112+i*55), ("▶ " if i==menu_index else "  ")+str(q.title), 11, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
             _text(Vector2(140, 130+i*55), "%s • %s" % [q.status, q.description], 8, Color(0.72,0.78,0.82))
+    elif menu_page == "bestiary":
+        if bestiary_ids.is_empty():
+            _text(Vector2(120, 125), "Nenhuma criatura registrada ainda.", 11)
+            _text(Vector2(120, 151), "Explore o mundo e enfrente inimigos para preencher o bestiário.", 8, Color(0.72,0.78,0.82))
+        else:
+            for i in range(bestiary_ids.size()):
+                var enemy_id := str(bestiary_ids[i])
+                var entry: Dictionary = bestiary.get_entry(enemy_id)
+                var y := 105 + i * 42
+                _text(Vector2(120, y), ("▶ " if i == menu_index else "  ") + str(entry.name), 10, Color(1,0.86,0.65) if i == menu_index else Color(0.83,0.84,0.88))
+                _text(Vector2(145, y + 16), "Encontros: %d  •  Vitórias: %d" % [entry.seen, entry.defeated], 8, Color(0.72,0.86,0.82))
+                if i == menu_index:
+                    _text(Vector2(120, 275), str(entry.description), 8, Color(0.70,0.85,0.86))
     elif menu_page == "party":
         for i in range(party.size()):
             var member: Dictionary = party[i]
