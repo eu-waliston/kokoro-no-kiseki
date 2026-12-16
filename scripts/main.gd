@@ -839,7 +839,10 @@ func _restore_game(data: Dictionary) -> void:
     world_events = WorldEventScript.new()
     world_events.deserialize(data.get("world_events", {}))
     chapter_system = ChapterScript.new()
-    chapter_system.deserialize(data.get("chapter", {}))
+    if data.has("chapter"):
+        chapter_system.deserialize(data.get("chapter", {}))
+    elif quest_stage > 0:
+        chapter_system.advance_to("chapter_01")
     if _is_blocked(player_pos):
         player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
     _play_music(world_maps.get_music(map_id, _world_flags()))
@@ -1008,10 +1011,11 @@ func _draw_hud() -> void:
         _text(Vector2(154, 56), "%d/%d" % [main_member.mp, main_member.max_mp], 7, Color(0.79, 0.86, 1.0))
     _text(Vector2(20, 70), "◈ %d Mon" % inventory.gold, 8, Color(1.0, 0.82, 0.52))
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
-    _panel(Rect2(390, 8, 242, 52), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
-    _text(Vector2(403, 22), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
-    _text(Vector2(403, 39), "JORNADA ATUAL", 7, Color(0.83, 0.67, 0.49))
-    _text(Vector2(403, 53), objective, 8, Color(0.97, 0.90, 0.78))
+    _panel(Rect2(390, 8, 242, 64), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
+    _text(Vector2(403, 21), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
+    _text(Vector2(403, 33), chapter_system.get_objective(), 6, Color(0.72, 0.76, 0.82))
+    _text(Vector2(403, 47), "OBJETIVO ATUAL", 6, Color(0.83, 0.67, 0.49))
+    _text(Vector2(403, 62), objective, 7, Color(0.97, 0.90, 0.78))
     draw_rect(Rect2(8, 332, 624, 20), Color(0.018, 0.025, 0.045, 0.82), true)
     draw_line(Vector2(8, 332), Vector2(632, 332), Color(0.70, 0.53, 0.42, 0.42), 1.0)
     _text(Vector2(17, 346), "SHIFT correr   E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
