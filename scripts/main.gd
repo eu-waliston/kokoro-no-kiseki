@@ -1145,6 +1145,9 @@ func _draw_world() -> void:
         _text(Vector2(220,18), "SANTUÁRIO SUBMERSO", 10, Color(0.58,0.88,1.0))
         if not ryujin_defeated:
             _text(Vector2(245,295), "Uma presença desperta nas profundezas...", 8, Color(0.63,0.86,1.0))
+    for site in CampScript.SITES.get(map_id, []):
+        draw_circle(site, 10, Color(0.95,0.58,0.30,0.20))
+        draw_circle(site, 4, Color(1.0,0.74,0.43))
     _draw_sorted()
     VisualFX.draw_world_ambience(self, map_id, visual_time)
     _draw_hud()
@@ -1348,8 +1351,9 @@ func _draw_menu() -> void:
         var values: Array = quests.quests.values()
         for i in range(values.size()):
             var q: Dictionary = values[i]
-            _text(Vector2(120, 112+i*55), ("▶ " if i==menu_index else "  ")+str(q.title), 11, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
-            _text(Vector2(140, 130+i*55), "%s • %s" % [q.status, q.description], 8, Color(0.72,0.78,0.82))
+            var y := 105 + i * 35
+            _text(Vector2(120, y), ("▶ " if i==menu_index else "  ")+str(q.title), 9, Color(1,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
+            _text(Vector2(140, y + 14), "%s • %d/%d" % [q.status, int(q.get("progress",0)), int(q.get("target",1))], 7, Color(0.72,0.78,0.82))
     elif menu_page == "bestiary":
         if bestiary_ids.is_empty():
             _text(Vector2(120, 125), "Nenhuma criatura registrada ainda.", 11)
@@ -1358,9 +1362,9 @@ func _draw_menu() -> void:
             for i in range(bestiary_ids.size()):
                 var enemy_id := str(bestiary_ids[i])
                 var entry: Dictionary = bestiary.get_entry(enemy_id)
-                var y := 105 + i * 42
+                var y := 102 + i * 22
                 _text(Vector2(120, y), ("▶ " if i == menu_index else "  ") + str(entry.name), 10, Color(1,0.86,0.65) if i == menu_index else Color(0.83,0.84,0.88))
-                _text(Vector2(145, y + 16), "Encontros: %d  •  Vitórias: %d" % [entry.seen, entry.defeated], 8, Color(0.72,0.86,0.82))
+                _text(Vector2(350, y), "Encontros %d  •  Vitórias %d" % [entry.seen, entry.defeated], 7, Color(0.72,0.86,0.82))
                 if i == menu_index:
                     _text(Vector2(120, 275), str(entry.description), 8, Color(0.70,0.85,0.86))
     elif menu_page == "party":
