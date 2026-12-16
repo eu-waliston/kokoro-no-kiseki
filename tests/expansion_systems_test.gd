@@ -25,11 +25,18 @@ func _initialize() -> void:
     assert(not camp.rest(party, 10).ok)
 
     var inventory = Inventory.new()
-    for item_id in ["tideguard_spear","ocean_robe","ryujin_scale"]:
+    var fighter: Dictionary = party[0]
+    assert(inventory.add("tideguard_spear"))
+    var base_atk := int(fighter.atk)
+    var equipped: Dictionary = inventory.equip_item("tideguard_spear", fighter)
+    assert(equipped.ok and int(fighter.atk) == base_atk + 7, "Bônus da lança não foi aplicado.")
+    for item_id in ["ocean_robe","ryujin_scale"]:
         assert(not Database.item_data(item_id).is_empty(), "Equipamento ausente: "+item_id)
     for skill_id in ["water_cut","spirit_barrier","moonlight_pulse"]:
         assert(not Database.skill_data(skill_id).is_empty(), "Habilidade ausente: "+skill_id)
     var quests = Quests.new()
-    assert(quests.quests.has("sea_echoes") and quests.quests.has("coral_memory"))
+    quests.deserialize({"main_crystal":{"id":"main_crystal","status":"completed"}})
+    assert(quests.quests.has("sea_echoes") and quests.quests.has("coral_memory"), "Saves antigos não receberam as novas missões.")
+    assert(quests.quests.has("chapter_02_tides"), "Migração removeu a missão do Capítulo II.")
     print("KOKORO_EXPANSION_SYSTEMS_TEST_OK")
     quit()
