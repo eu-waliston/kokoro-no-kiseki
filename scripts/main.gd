@@ -887,20 +887,8 @@ func _draw_title() -> void:
         var twinkle := 0.42 + 0.32 * sin(visual_time * 1.5 + float(i))
         draw_rect(Rect2(x, y, 1.5, 1.5), Color(1.0, 0.86, 0.79, twinkle), true)
     VisualFX.draw_title_particles(self, visual_time)
-    draw_rect(Rect2(56, 58, 332, 116), Color(0.025, 0.035, 0.07, 0.68), true)
-    draw_rect(Rect2(56, 58, 3, 116), Color(0.82, 0.42, 0.48), true)
-    _text(Vector2(78, 99), "心の奇跡", 31, Color(1.0, 0.84, 0.73))
-    _text(Vector2(80, 128), "KOKORO NO KISEKI", 17, Color(0.98, 0.91, 0.82))
-    _text(Vector2(82, 148), "O MILAGRE DO CORAÇÃO", 8, Color(0.75, 0.75, 0.83))
-    var labels := ["Nova Jornada", "Continuar", "Créditos"]
-    for i in range(labels.size()):
-        var row := Rect2(76, 205 + i * 27, 190, 23)
-        if i == title_index:
-            _panel(row, Color(0.22, 0.09, 0.15, 0.92), Color(0.88, 0.62, 0.48))
-        var col := Color(1.0, 0.85, 0.65) if i == title_index else Color(0.79, 0.81, 0.87)
-        _text(Vector2(91, 221 + i * 27), ("◆ " if i == title_index else "  ") + labels[i], 11, col)
-    _text(Vector2(78, 337), "WASD / SETAS  •  ENTER CONFIRMA", 8, Color(0.67, 0.71, 0.79))
-    _text(Vector2(500, 337), "v0.2 • SAKURA", 8, Color(0.83, 0.67, 0.70))
+    # A interface do título é renderizada pelo Control TitleScreen.
+    # Mantemos aqui apenas o cenário de fundo e os efeitos atmosféricos.
 
 func _draw_world() -> void:
     var bg: Texture2D = backgrounds.get(map_id)

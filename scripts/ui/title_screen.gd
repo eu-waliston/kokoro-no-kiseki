@@ -84,6 +84,10 @@ func _build_page() -> void:
     shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
     add_child(shade)
 
+    if page == "main":
+        _build_title_page()
+        return
+
     var panel := PanelContainer.new()
     panel.position = Vector2(64, 177)
     panel.size = Vector2(248, 174)
@@ -127,6 +131,86 @@ func _build_page() -> void:
 
     if not focusables.is_empty():
         focusables[0].grab_focus()
+
+func _build_title_page() -> void:
+    # Composição de tela cheia: identidade no centro e navegação discreta na base.
+    var title_block := VBoxContainer.new()
+    title_block.position = Vector2(70, 62)
+    title_block.size = Vector2(500, 104)
+    title_block.add_theme_constant_override("separation", 1)
+    title_block.alignment = BoxContainer.ALIGNMENT_CENTER
+    add_child(title_block)
+
+    var japanese_title := Label.new()
+    japanese_title.text = "心の奇跡"
+    japanese_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    japanese_title.add_theme_color_override("font_color", Color(1.0, 0.84, 0.73))
+    japanese_title.add_theme_font_size_override("font_size", 38)
+    title_block.add_child(japanese_title)
+
+    var roman_title := Label.new()
+    roman_title.text = "K O K O R O   N O   K I S E K I"
+    roman_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    roman_title.add_theme_color_override("font_color", TEXT_MAIN)
+    roman_title.add_theme_font_size_override("font_size", 14)
+    title_block.add_child(roman_title)
+
+    var subtitle := Label.new()
+    subtitle.text = "O MILAGRE DO CORAÇÃO"
+    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    subtitle.add_theme_color_override("font_color", TEXT_MUTED)
+    subtitle.add_theme_font_size_override("font_size", 8)
+    title_block.add_child(subtitle)
+
+    var menu := VBoxContainer.new()
+    menu.position = Vector2(190, 190)
+    menu.size = Vector2(260, 150)
+    menu.add_theme_constant_override("separation", 2)
+    add_child(menu)
+
+    var icons := ["✦", "▶", "◇", "⚙", "❖", "i"]
+    for i in range(MENU_ITEMS.size()):
+        var item: Dictionary = MENU_ITEMS[i]
+        _add_title_button("%s   %s" % [icons[i], str(item.label)], func(): _on_main_action(str(item.action)), menu)
+
+    var hint := Label.new()
+    hint.text = "↑  ↓  NAVEGAR      ENTER  CONFIRMAR"
+    hint.position = Vector2(0, 337)
+    hint.size = Vector2(640, 12)
+    hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    hint.add_theme_color_override("font_color", Color(0.68, 0.73, 0.81, 0.82))
+    hint.add_theme_font_size_override("font_size", 7)
+    add_child(hint)
+
+    var signature := Label.new()
+    signature.text = "YAMATSUKUNI  •  v0.2 SAKURA"
+    signature.position = Vector2(0, 350)
+    signature.size = Vector2(640, 9)
+    signature.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    signature.add_theme_color_override("font_color", Color(0.75, 0.62, 0.68, 0.78))
+    signature.add_theme_font_size_override("font_size", 6)
+    add_child(signature)
+
+    if not focusables.is_empty():
+        focusables[0].grab_focus()
+
+func _add_title_button(label: String, callback: Callable, parent: VBoxContainer) -> void:
+    var button := Button.new()
+    button.text = label
+    button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.custom_minimum_size = Vector2(260, 22)
+    button.add_theme_font_size_override("font_size", 9)
+    button.add_theme_color_override("font_color", Color(0.83, 0.84, 0.88, 0.92))
+    button.add_theme_color_override("font_hover_color", ACCENT)
+    button.add_theme_color_override("font_pressed_color", ACCENT)
+    button.add_theme_stylebox_override("normal", _panel_style(Color(0.025, 0.035, 0.065, 0.18), Color(0.0, 0.0, 0.0, 0.0), 4))
+    button.add_theme_stylebox_override("hover", _panel_style(Color(0.20, 0.085, 0.13, 0.72), Color(0.82, 0.52, 0.50, 0.78), 4))
+    button.add_theme_stylebox_override("focus", _panel_style(Color(0.20, 0.085, 0.13, 0.72), ACCENT, 4))
+    button.add_theme_stylebox_override("pressed", _panel_style(Color(0.25, 0.10, 0.15, 0.88), ACCENT, 4))
+    button.pressed.connect(callback)
+    parent.add_child(button)
+    focusables.append(button)
+    button.focus_entered.connect(func(): focus_index = focusables.find(button))
 
 func _page_heading() -> String:
     match page:
