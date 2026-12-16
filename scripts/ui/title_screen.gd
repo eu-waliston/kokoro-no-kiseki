@@ -79,9 +79,12 @@ func _build_page() -> void:
     focus_index = 0
 
     var shade := ColorRect.new()
+    # O cenário do título já é desenhado por Main._draw_title().
+    # Não aplicar uma camada escura sobre a arte na página principal.
     shade.color = Color(0.008, 0.012, 0.025, 0.30)
     shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    shade.visible = page != "main"
     add_child(shade)
 
     if page == "main":
@@ -198,6 +201,8 @@ func _add_title_button(label: String, callback: Callable, parent: VBoxContainer)
     var button := Button.new()
     button.text = label
     button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+    button.focus_mode = Control.FOCUS_ALL
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
     button.custom_minimum_size = Vector2(260, 22)
     button.add_theme_font_size_override("font_size", 9)
     button.add_theme_color_override("font_color", Color(0.83, 0.84, 0.88, 0.92))
@@ -228,7 +233,8 @@ func _build_main() -> void:
 func _on_main_action(action: String) -> void:
     match action:
         "new_game":
-            game._new_game()
+            if game != null and game.has_method("_new_game"):
+                game.call_deferred("_new_game")
         "continue":
             var latest_slot := _latest_save_slot()
             if latest_slot > 0:
