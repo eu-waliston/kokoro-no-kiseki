@@ -830,6 +830,9 @@ func _handle_menu_input(key: int) -> void:
                     menu_index = 0
                 5:
                     mode = "title"
+                6:
+                    audio_system.set_music_enabled(not audio_system.music_enabled)
+                    _show_notice("Trilha sonora %s." % ("ativada" if audio_system.music_enabled else "desativada"))
         elif menu_page == "save_slots":
             if menu_index < 3:
                 selected_save_slot = menu_index + 1
@@ -959,7 +962,7 @@ func _after_combat_action(outcome: Dictionary) -> void:
         _show_notice(str(outcome.get("message", "Ação inválida.")))
         return
     _spawn_combat_fx()
-    if not combat.events.is_empty():
+    if effects_enabled and not combat.events.is_empty():
         var first_event: Dictionary = combat.events[0]
         var sound := "heal" if int(first_event.get("amount", 0)) > 0 else ("magic" if str(outcome.get("message", "")).contains("usa") else "hit")
         audio_system.play_sfx(sound)
@@ -1027,12 +1030,14 @@ func start_battle(enemy_ids: Array, boss: bool = false) -> void:
     target_index = 0
     combat_fx.clear()
     mode = "combat"
-    audio_system.play_sfx("boss" if boss else "confirm")
+    if effects_enabled:
+        audio_system.play_sfx("boss" if boss else "confirm")
     _play_music("boss" if boss else "battle")
 
 func _finish_battle() -> void:
     if combat.result == "victory":
-        audio_system.play_sfx("victory")
+        if effects_enabled:
+            audio_system.play_sfx("victory")
         var total_exp := 0
         var total_gold := 0
         for enemy in combat.enemies:
@@ -1566,7 +1571,7 @@ func _draw_menu() -> void:
     var heading := menu_page.to_upper()
     _text(Vector2(116, 70), heading, 15, Color(1.0,0.84,0.61))
     if menu_page == "pause":
-        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Bestiário", "Sair para o título"]
+        var opts := ["Voltar ao jogo", "Salvar campanha", "Ver grupo", "Efeitos de batalha: %s" % ("sim" if effects_enabled else "não"), "Bestiário", "Sair para o título", "Trilha sonora: %s" % ("ligada" if audio_system.music_enabled else "desligada")]
         for i in range(opts.size()): _text(Vector2(130, 116+i*35), ("▶ " if i==menu_index else "  ")+opts[i], 12, Color(1.0,0.86,0.65) if i==menu_index else Color(0.83,0.84,0.88))
     elif menu_page == "save_slots":
         for i in range(3):
