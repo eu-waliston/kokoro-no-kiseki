@@ -1303,7 +1303,7 @@ func _draw_hud() -> void:
     _text(Vector2(403, 62), objective, 7, Color(0.97, 0.90, 0.78))
     draw_rect(Rect2(8, 332, 624, 20), Color(0.018, 0.025, 0.045, 0.82), true)
     draw_line(Vector2(8, 332), Vector2(632, 332), Color(0.70, 0.53, 0.42, 0.42), 1.0)
-    _text(Vector2(17, 346), "SHIFT correr   E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
+    _text(Vector2(17, 346), "SHIFT correr   E interagir   I itens   Q missões   B bestiário   G acampar   ESC menu", 7, Color(0.80, 0.82, 0.85))
 
 func _draw_dialogue() -> void:
     _panel(Rect2(22, 238, 596, 110), Color(0.025, 0.035, 0.075, 0.98), Color(0.88, 0.69, 0.47))
