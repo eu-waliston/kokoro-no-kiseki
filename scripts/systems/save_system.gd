@@ -50,6 +50,8 @@ func save_slot(slot: int, payload: Dictionary) -> Dictionary:
                 DirAccess.remove_absolute(absolute_temp)
                 return {"ok":false, "message":"Não foi possível proteger o salvamento anterior."}
             moved_previous = true
+        else:
+            DirAccess.remove_absolute(absolute_path)
 
     var commit_error := DirAccess.rename_absolute(absolute_temp, absolute_path)
     if commit_error != OK:
