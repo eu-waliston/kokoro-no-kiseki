@@ -223,6 +223,7 @@ func _world_flags() -> Dictionary:
             quests.unlock("coral_memory")
             _show_notice("Missão concluída! +180 Mon e Lança do Guardião das Marés.")
         "coral_memory_start":
+            quests.unlock("coral_memory")
             quests.start("coral_memory")
             _show_notice("Missão secundária: Memórias de Coral.")
         "coral_memory_reward":
@@ -371,6 +372,8 @@ func _new_game() -> void:
     inventory.add("healing_potion", 3)
     inventory.add("spirit_herb", 2)
     quests = QuestScript.new()
+    bestiary = BestiaryScript.new()
+    camp_system = CampScript.new()
     combat = CombatScript.new()
     map_id = "village"
     player_pos = Vector2(320, 245)
