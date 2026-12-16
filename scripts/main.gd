@@ -606,7 +606,8 @@ func _handle_combat_input(key: int) -> void:
                     menu_page = "skills"
                     sub_index = 0
                 2:
-                    _combat_action("guard")                3:
+                    _combat_action("guard")
+                3:
                     menu_page = "items"
                     sub_index = 0
                 4:
@@ -1004,7 +1005,8 @@ func _draw_dialogue() -> void:
         portrait_id = "elder"
     elif dialogue_event == "raiden_recruit":
         speaker = "RAIDEN"
-        portrait_id = "raiden"    var portrait: Texture2D = textures.get(portrait_id)
+        portrait_id = "raiden"
+    var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
