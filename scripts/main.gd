@@ -1482,6 +1482,12 @@ func _draw_hud() -> void:
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
     if chapter_system.current_id == "chapter_02":
         objective = "Encontre Nami no porto" if chapter2_stage == 1 and not nami_recruited else ("Abra o selo nas Grutas de Aomi" if chapter2_stage == 1 else ("Atravesse o santuário submerso" if chapter2_stage == 2 else "As marés foram restauradas"))
+    elif chapter_system.current_id == "chapter_03":
+        objective = "Reúna 3 Sementes de Midori (%d/3)" % inventory.count("midori_seed") if inventory.count("midori_seed") < 3 else "Atravesse o Santuário das Raízes"
+    elif chapter_system.current_id == "chapter_04":
+        objective = "Reúna 3 Sinos Celestiais (%d/3)" % inventory.count("shiro_bell") if inventory.count("shiro_bell") < 3 else "Entre no Observatório do Firmamento"
+    elif chapter_system.current_id == "chapter_05":
+        objective = "Recupere 3 Memórias (%d/3)" % inventory.count("kuro_memory") if inventory.count("kuro_memory") < 3 else "Atravesse o Abismo do Esquecimento"
     _panel(Rect2(390, 8, 242, 64), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
     _text(Vector2(403, 21), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
     _text(Vector2(403, 33), chapter_system.get_objective(), 6, Color(0.72, 0.76, 0.82))
@@ -1507,6 +1513,15 @@ func _draw_dialogue() -> void:
     elif dialogue_event == "nami_recruit":
         speaker = "NAMI"
         portrait_id = "nami"
+    elif dialogue_event.begins_with("sora"):
+        speaker = "SORA"
+        portrait_id = "yume"
+    elif dialogue_event.begins_with("ren"):
+        speaker = "REN"
+        portrait_id = "raiden"
+    elif dialogue_event.begins_with("mio"):
+        speaker = "MIO"
+        portrait_id = "hikari"
     var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
