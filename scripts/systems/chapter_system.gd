@@ -5,7 +5,7 @@ extends RefCounted
 const CHAPTERS := {
     "prologue": {"title": "Prólogo — O Despertar", "objective": "Conheça Hikari e investigue a floresta."},
     "chapter_01": {"title": "Capítulo I — Cinzas do Passado", "objective": "Purifique o Guardião e retorne à Vila de Sakura."},
-    "chapter_02": {"title": "Capítulo II — Ecos das Marés", "objective": "Aguardando novos conteúdos."}
+    "chapter_02": {"title": "Capítulo II — Ecos das Marés", "objective": "Investigue o desaparecimento dos pescadores em Mizuhama."}
 }
 
 var current_id := "prologue"
