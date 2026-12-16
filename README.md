@@ -111,7 +111,7 @@ A versão v0.9 integra o spritesheet direcional 4×4 de Akira em `assets/sprites
 ## Limitações conhecidas desta entrega
 
 - É uma vertical slice com prólogo e uma dungeon; os cinco reinos estão descritos no GDD, mas ainda não foram construídos como níveis jogáveis.
-- Não inclui dublagem, animações de combate extensas, cutscenes cinematográficas ou localização além do português inicial.
+- A expansão dos Capítulos III–V usa cenários procedurais e sprites provisórios reutilizados; arte final, puzzles elaborados, cutscenes e balanceamento de campanha ainda precisam de produção e validação.
 - A geração de builds exportadas depende dos templates de exportação instalados no Godot. O projeto-fonte está pronto para ser aberto e exportado no editor.
 - O balanceamento e a compatibilidade precisam de uma execução no Godot 4.3+ em ambiente de destino; este ambiente de criação não possui o executável Godot para validação em runtime.
 
@@ -130,3 +130,16 @@ godot --headless --path . --script tests/smoke_test.gd
 ```
 
 O teste cobre inicialização do banco, inventário, compra, equipamento, combate básico, habilidade com consumo de MP e salvamento.
+
+
+## Etapa 05 — Capítulos III, IV e V
+
+A expansão adiciona Bosque de Midori e Santuário das Raízes, Montanhas Celestiais e Observatório do Firmamento, além de Terras Esquecidas e Abismo do Esquecimento. Inclui Sora, Ren e Mio como companheiros recrutáveis, novos encontros, três guardiões e o confronto final com Kage-no-Kami. Consulte `docs/ETAPA_05_CAPITULOS_III_V.md`.
+
+Validação da expansão:
+
+```bash
+godot --headless --path . --script tests/chapter_expansion_test.gd
+godot --headless --path . --script tests/smoke_test.gd
+godot --headless --path . --script tests/big_fix_regression_test.gd
+```
