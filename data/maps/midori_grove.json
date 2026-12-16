@@ -1,0 +1,103 @@
+{
+  "id": "midori_grove",
+  "name": "Bosque de Midori",
+  "background": "",
+  "music": {
+    "default": "forest"
+  },
+  "theme": "nature",
+  "obstacles": [
+    [
+      0,
+      0,
+      640,
+      35
+    ],
+    [
+      45,
+      75,
+      75,
+      65
+    ],
+    [
+      180,
+      45,
+      48,
+      70
+    ],
+    [
+      305,
+      90,
+      55,
+      62
+    ],
+    [
+      455,
+      55,
+      80,
+      70
+    ],
+    [
+      80,
+      270,
+      90,
+      40
+    ],
+    [
+      270,
+      270,
+      70,
+      45
+    ],
+    [
+      475,
+      260,
+      85,
+      55
+    ]
+  ],
+  "npcs": [
+    {
+      "id": "sora",
+      "x": 320,
+      "y": 175,
+      "sprite": "yume",
+      "name": "Sora"
+    },
+    {
+      "id": "kodama_guide",
+      "x": 170,
+      "y": 180,
+      "sprite": "elder",
+      "name": "Guardião Kodama"
+    }
+  ],
+  "portals": [
+    {
+      "id": "midori_to_mizuhama",
+      "area": [
+        0,
+        130,
+        18,
+        105
+      ],
+      "target": "mizuhama",
+      "spawn_x": 585,
+      "spawn_y": 180
+    },
+    {
+      "id": "midori_to_roots",
+      "area": [
+        610,
+        130,
+        30,
+        105
+      ],
+      "target": "midori_roots",
+      "spawn_x": 42,
+      "spawn_y": 180,
+      "requires_flag": "chapter3_ready",
+      "blocked_message": "A raiz ancestral ainda não revelou sua passagem."
+    }
+  ]
+}

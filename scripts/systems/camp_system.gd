@@ -5,7 +5,13 @@ const SITES := {
     "village": [Vector2(320, 292)],
     "forest": [Vector2(90, 300)],
     "mizuhama": [Vector2(320, 292)],
-    "aomi_caves": [Vector2(82, 292)]
+    "aomi_caves": [Vector2(82, 292)],
+    "midori_grove": [Vector2(42, 310)],
+    "midori_roots": [Vector2(42, 310)],
+    "shiro_peak": [Vector2(320, 235)],
+    "shiro_observatory": [Vector2(42, 310)],
+    "kuro_wastes": [Vector2(42, 310)],
+    "kuro_abyss": [Vector2(42, 310)]
 }
 
 var rests: int = 0

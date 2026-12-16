@@ -107,7 +107,7 @@ func _ready() -> void:
     queue_redraw()
 
 func _load_assets() -> void:
-    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine"]:
+    for map_key in ["village", "forest", "shrine", "mizuhama", "aomi_caves", "undersea_shrine", "midori_grove", "midori_roots", "shiro_peak", "shiro_observatory", "kuro_wastes", "kuro_abyss"]:
         var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
@@ -213,6 +213,9 @@ func _check_portals() -> void:
 func _world_flags() -> Dictionary:
     return {
         "crystal_found": crystal_found,
+        "chapter3_ready": inventory.count("midori_seed") >= 3,
+        "chapter4_ready": inventory.count("shiro_bell") >= 3,
+        "chapter5_ready": inventory.count("kuro_memory") >= 3,
         "boss_defeated": boss_defeated,
         "raiden_not_recruited": not raiden_recruited,
         "quest_stage": quest_stage,
@@ -259,6 +262,24 @@ func _check_encounters() -> void:
             encounter_roll_timer = 0.0
             if rng.randf() < 0.18:
                 start_battle(["coral_oni"] if rng.randf() < 0.55 else ["tide_wisp", "tide_wisp"])
+        return
+    if map_id == "midori_roots":
+        if player_pos.x > 525 and quests.quests.get("chapter_03_midori", {}).get("status", "") != "completed":
+            start_battle(["midori_guardian"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.10:
+            start_battle(["kodama_wraith", "root_oni"])
+        return
+    if map_id == "shiro_observatory":
+        if player_pos.x > 525 and quests.quests.get("chapter_04_shiro", {}).get("status", "") != "completed":
+            start_battle(["shiro_guardian"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.12:
+            start_battle(["celestial_tengu", "shiro_sentinel"])
+        return
+    if map_id == "kuro_abyss":
+        if player_pos.x > 525 and quests.quests.get("chapter_05_kuro", {}).get("status", "") != "completed":
+            start_battle(["kage_no_kami"], true)
+        elif encounter_cooldown <= 0.0 and rng.randf() < 0.14:
+            start_battle(["forgotten_wraith", "abyss_oni"])
         return
     if map_id != "forest" or encounter_cooldown > 0.0 or quest_stage < 1:
         return
@@ -423,6 +444,12 @@ func _handle_world_input(key: int) -> void:
                 _show_notice(loaded.message)
 
 func _interact_world() -> void:
+    if map_id == "midori_grove" and _interact_midori_grove():
+        return
+    elif map_id == "shiro_peak" and _interact_shiro_peak():
+        return
+    elif map_id == "kuro_wastes" and _interact_kuro_wastes():
+        return
     if map_id == "aomi_caves" and player_pos.distance_to(Vector2(320, 180)) < 42.0 and not aomi_seal_open:
         _start_dialogue([
             "Runas antigas cercam uma concha negra. A inscrição fala de uma maré que só responde a quem protege o oceano.",
@@ -453,6 +480,42 @@ func _interact_world() -> void:
         return
     _interact_npc(str(npc.id))
 
+func _interact_midori_grove() -> bool:
+    var points := [Vector2(135, 95), Vector2(500, 155), Vector2(320, 235)]
+    for point in points:
+        if player_pos.distance_to(point) < 28.0 and inventory.count("midori_seed") < 3:
+            if inventory.add("midori_seed"):
+                quests.add_progress("chapter_03_midori", 1)
+                _show_notice("Semente de Midori recuperada (%d/3)." % inventory.count("midori_seed"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
+
+func _interact_shiro_peak() -> bool:
+    var points := [Vector2(120, 180), Vector2(320, 85), Vector2(520, 180)]
+    for point in points:
+        if player_pos.distance_to(point) < 28.0 and inventory.count("shiro_bell") < 3:
+            if inventory.add("shiro_bell"):
+                quests.add_progress("chapter_04_shiro", 1)
+                _show_notice("Sino Celestial recuperado (%d/3)." % inventory.count("shiro_bell"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
+
+func _interact_kuro_wastes() -> bool:
+    var points := [Vector2(125, 180), Vector2(320, 90), Vector2(510, 180)]
+    for point in points:
+        if player_pos.distance_to(point) < 28.0 and inventory.count("kuro_memory") < 3:
+            if inventory.add("kuro_memory"):
+                quests.add_progress("chapter_05_kuro", 1)
+                _show_notice("Memória recuperada (%d/3)." % inventory.count("kuro_memory"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
+
 func _nearest_npc() -> Dictionary:
     var npcs := _get_npcs()
     var nearest := {}
@@ -466,6 +529,12 @@ func _nearest_npc() -> Dictionary:
 
 func _get_npcs() -> Array:
     return world_maps.get_npcs(map_id, _world_flags())
+
+func _has_party_member(character_id: String) -> bool:
+    for member in party:
+        if str(member.get("id", "")) == character_id:
+            return true
+    return false
 
 func _interact_npc(npc_id: String) -> void:
     match npc_id:
@@ -500,7 +569,9 @@ func _interact_npc(npc_id: String) -> void:
             shop_stock = Database.shop_stock()
             selected_shop_item = 0
         "nami":
-            if not nami_recruited:
+            if ryujin_defeated and chapter_system.current_id == "chapter_02":
+                _start_dialogue(["O segundo cristal despertou, mas uma voz antiga chama do Bosque de Midori.", "As raízes estão adoecendo. Se o terceiro cristal cair, a fronteira espiritual ficará vulnerável."], "chapter3_launch")
+            elif not nami_recruited:
                 _start_dialogue([
                     "Meu nome é Nami. Sou guardiã das correntes de Mizuhama. As marés começaram a recuar sem motivo, e os pescadores desapareceram.",
                     "As Grutas de Aomi escondem a origem dessa perturbação. Posso guiá-los, mas não enfrentarei aquilo sozinha.",
@@ -508,6 +579,25 @@ func _interact_npc(npc_id: String) -> void:
                 ], "nami_recruit")
             else:
                 _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
+        "sora":
+            if quests.quests.get("chapter_03_midori", {}).get("status", "") == "completed":
+                _start_dialogue(["O Cristal Midori despertou. As Montanhas Celestiais revelarão a verdade que os guardiões esconderam."], "chapter4_launch")
+            elif not _has_party_member("sora"):
+                _start_dialogue(["Sou Sora, guardião do Bosque de Midori. As raízes perderam sua memória e os espíritos estão se voltando uns contra os outros.", "Encontrem as três sementes antigas. Eu os guiarei até a Raiz Ancestral."], "sora_recruit")
+            else:
+                _start_dialogue(["A floresta se lembra de cada passo. As sementes apontam o caminho para a dungeon."], "none")
+        "ren":
+            if quests.quests.get("chapter_04_shiro", {}).get("status", "") == "completed":
+                _start_dialogue(["O Cristal Shiro mostrou a verdade. A última resposta está nas Terras Esquecidas."], "chapter5_launch")
+            elif not _has_party_member("ren"):
+                _start_dialogue(["Sou Ren, monge do último observatório. O Cristal Shiro guarda a verdade sobre os cinco guardiões.", "Acompanhem-me. Não permitirei que a história seja apagada novamente."], "ren_recruit")
+            else:
+                _start_dialogue(["Os sinos celestes precisam ressoar juntos. Só então o observatório se abrirá."], "none")
+        "mio":
+            if not _has_party_member("mio"):
+                _start_dialogue(["Meu nome é Mio... ou era. As Terras Esquecidas levaram quase tudo que eu fui.", "Se recuperarem três fragmentos de memória, lembrarei como alcançar o coração do abismo."], "mio_recruit")
+            else:
+                _start_dialogue(["Kage-no-Kami não é apenas uma sombra. Há uma história inteira escondida dentro dele."], "none")
         "harbormaster":
             _interact_harbormaster()
         "raiden":
@@ -599,6 +689,63 @@ func _finish_dialogue() -> void:
             inventory.add("ocean_robe")
             inventory.add("ryujin_scale")
             _show_notice("Missão concluída! Manto das Profundezas e Escama de Ryujin recebidos.")
+        "midori_after":
+            chapter_system.complete_current()
+            mode = "world"
+            _show_notice("Capítulo III concluído. O caminho para Shiro foi revelado.")
+        "shiro_after":
+            chapter_system.complete_current()
+            mode = "world"
+            _show_notice("Capítulo IV concluído. O caminho para as Terras Esquecidas foi revelado.")
+        "kuro_after":
+            mode = "ending"
+            _play_music("village")
+            _show_notice("Os cinco cristais voltaram a ressoar. Yamatsukuni encontrou um novo equilíbrio.")
+            return
+        "chapter3_launch":
+            chapter_system.advance_to("chapter_03")
+            quests.unlock("chapter_03_midori")
+            quests.start("chapter_03_midori")
+            _change_map("midori_grove", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO III — VOZES DA FLORESTA", "O Bosque de Midori sussurra nomes que ninguém lembra. Sora aguarda entre as raízes."], "chapter3_arrival")
+            return
+        "chapter3_arrival":
+            mode = "world"
+            _show_notice("Capítulo III iniciado: Vozes da Floresta.")
+        "sora_recruit":
+            if not _has_party_member("sora"):
+                party.insert(mini(2, party.size()), Database.character_data("sora"))
+            _show_notice("Sora entrou para o grupo.")
+        "chapter4_launch":
+            chapter_system.advance_to("chapter_04")
+            quests.complete("chapter_03_midori")
+            quests.unlock("chapter_04_shiro")
+            quests.start("chapter_04_shiro")
+            _change_map("shiro_peak", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO IV — O ÚLTIMO GUARDIÃO", "Acima das nuvens, o observatório preserva a memória dos cinco guardiões."], "chapter4_arrival")
+            return
+        "chapter4_arrival":
+            mode = "world"
+            _show_notice("Capítulo IV iniciado: O Último Guardião.")
+        "ren_recruit":
+            if not _has_party_member("ren"):
+                party.insert(mini(2, party.size()), Database.character_data("ren"))
+            _show_notice("Ren entrou para o grupo.")
+        "chapter5_launch":
+            chapter_system.advance_to("chapter_05")
+            quests.complete("chapter_04_shiro")
+            quests.unlock("chapter_05_kuro")
+            quests.start("chapter_05_kuro")
+            _change_map("kuro_wastes", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO V — O CORAÇÃO ESQUECIDO", "As Terras Esquecidas não aparecem em nenhum mapa. Cada passo apaga uma lembrança."], "chapter5_arrival")
+            return
+        "chapter5_arrival":
+            mode = "world"
+            _show_notice("Capítulo V iniciado: O Coração Esquecido.")
+        "mio_recruit":
+            if not _has_party_member("mio"):
+                party.insert(mini(2, party.size()), Database.character_data("mio"))
+            _show_notice("Mio entrou para o grupo.")
         "crystal_found":
             world_events.mark_triggered("forest_crystal")
             crystal_found = true
@@ -902,7 +1049,22 @@ func _finish_battle() -> void:
         _grant_experience(total_exp)
         if rng.randf() < 0.35:
             inventory.add("healing_potion")
-        if combat.boss_battle and map_id == "undersea_shrine":
+        if combat.boss_battle and map_id == "midori_roots":
+            quests.complete("chapter_03_midori")
+            inventory.remove("midori_seed", inventory.count("midori_seed"))
+            _change_map("midori_grove", Vector2(585, 180))
+            _start_dialogue(["A serpente ancestral se desfaz em folhas luminosas. O Cristal Midori volta a pulsar.", "Sora: a floresta não esqueceu. Ela estava esperando alguém disposto a ouvir."], "midori_after")
+        elif combat.boss_battle and map_id == "shiro_observatory":
+            quests.complete("chapter_04_shiro")
+            inventory.remove("shiro_bell", inventory.count("shiro_bell"))
+            _change_map("shiro_peak", Vector2(585, 180))
+            _start_dialogue(["O guardião celestial baixa as asas. O Cristal Shiro revela a memória dos cinco guardiões.", "Ren: agora sabemos por que Kage-no-Kami foi selado. A última resposta está no vazio."], "shiro_after")
+        elif combat.boss_battle and map_id == "kuro_abyss":
+            quests.complete("chapter_05_kuro")
+            inventory.remove("kuro_memory", inventory.count("kuro_memory"))
+            chapter_system.complete_current()
+            _start_dialogue(["Kage-no-Kami encara Akira. A sombra não desaparece: ela finalmente é compreendida.", "Os cinco cristais ressoam, e a fronteira entre os mundos encontra um novo equilíbrio."], "kuro_after")
+        elif combat.boss_battle and map_id == "undersea_shrine":
             ryujin_defeated = true
             chapter2_stage = 3
             quests.set_progress("chapter_02_tides", 3)
@@ -929,7 +1091,7 @@ func _finish_battle() -> void:
         _play_music("forest" if map_id == "forest" else "village")
     else:
         mode = "game_over"
-    if combat.boss_battle and combat.result == "victory":
+    if combat.boss_battle and combat.result == "victory" and dialogue_event.is_empty():
         dialogue_event = "boss_after"
     battle_reward.clear()
 
@@ -1145,6 +1307,32 @@ func _draw_world() -> void:
         _text(Vector2(220,18), "SANTUÁRIO SUBMERSO", 10, Color(0.58,0.88,1.0))
         if not ryujin_defeated:
             _text(Vector2(245,295), "Uma presença desperta nas profundezas...", 8, Color(0.63,0.86,1.0))
+    elif map_id in ["midori_grove", "midori_roots", "shiro_peak", "shiro_observatory", "kuro_wastes", "kuro_abyss"]:
+        _draw_expansion_background(str(world_maps.get_map(map_id).get("theme", "nature")))
+        var region_names := {
+            "midori_grove":"BOSQUE DE MIDORI",
+            "midori_roots":"SANTUÁRIO DAS RAÍZES",
+            "shiro_peak":"MONTANHAS CELESTIAIS",
+            "shiro_observatory":"OBSERVATÓRIO DO FIRMAMENTO",
+            "kuro_wastes":"TERRAS ESQUECIDAS",
+            "kuro_abyss":"ABISMO DO ESQUECIMENTO"
+        }
+        _text(Vector2(220,18), str(region_names.get(map_id, "YAMATSUKUNI")), 10, Color(0.88,0.88,1.0))
+        if map_id == "midori_grove":
+            for point in [Vector2(135,95), Vector2(500,155), Vector2(320,235)]:
+                if inventory.count("midori_seed") < 3:
+                    draw_circle(point, 8, Color(0.40,0.95,0.55,0.25))
+                    draw_circle(point, 3, Color(0.70,1.0,0.65))
+        elif map_id == "shiro_peak":
+            for point in [Vector2(120,180), Vector2(320,85), Vector2(520,180)]:
+                if inventory.count("shiro_bell") < 3:
+                    draw_circle(point, 8, Color(0.75,0.85,1.0,0.25))
+                    draw_circle(point, 3, Color(0.95,0.97,1.0))
+        elif map_id == "kuro_wastes":
+            for point in [Vector2(125,180), Vector2(320,90), Vector2(510,180)]:
+                if inventory.count("kuro_memory") < 3:
+                    draw_circle(point, 8, Color(0.65,0.40,0.95,0.25))
+                    draw_circle(point, 3, Color(0.82,0.70,1.0))
     for site in CampScript.SITES.get(map_id, []):
         draw_circle(site, 10, Color(0.95,0.58,0.30,0.20))
         draw_circle(site, 4, Color(1.0,0.74,0.43))
@@ -1158,6 +1346,39 @@ func _draw_world() -> void:
     if notice != "":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
+
+func _draw_expansion_background(theme: String) -> void:
+    var top := Color(0.035, 0.10, 0.075)
+    var bottom := Color(0.10, 0.22, 0.14)
+    match theme:
+        "nature", "nature_dungeon":
+            top = Color(0.025, 0.12, 0.075)
+            bottom = Color(0.12, 0.28, 0.16)
+        "celestial", "celestial_dungeon":
+            top = Color(0.08, 0.12, 0.25)
+            bottom = Color(0.35, 0.42, 0.58)
+        "shadow", "shadow_dungeon":
+            top = Color(0.035, 0.025, 0.09)
+            bottom = Color(0.18, 0.08, 0.22)
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), top.lerp(bottom, ratio), true)
+    for i in range(7):
+        var x := float(i) * 110.0 - 35.0
+        var sway := sin(visual_time * 0.35 + float(i)) * 5.0
+        if theme.begins_with("nature"):
+            draw_colored_polygon(PackedVector2Array([Vector2(x,210),Vector2(x+45,95+sway),Vector2(x+90,210)]), Color(0.035,0.12,0.085,0.9))
+            draw_rect(Rect2(x+42,185,7,100), Color(0.16,0.10,0.075))
+        elif theme.begins_with("celestial"):
+            draw_colored_polygon(PackedVector2Array([Vector2(x,220),Vector2(x+55,65+sway),Vector2(x+110,220)]), Color(0.22,0.28,0.42,0.85))
+            draw_circle(Vector2(x+55,105+sway), 3, Color(0.9,0.92,1.0,0.8))
+        else:
+            draw_colored_polygon(PackedVector2Array([Vector2(x,225),Vector2(x+50,105+sway),Vector2(x+100,225)]), Color(0.07,0.045,0.12,0.95))
+            draw_circle(Vector2(x+50,150+sway), 2, Color(0.72,0.55,0.95,0.65))
+    for i in range(24):
+        var x := float((i * 83) % 640)
+        var y := float((i * 47) % 300)
+        draw_circle(Vector2(x,y), 1.2, Color(0.85,0.9,1.0,0.22 + 0.12 * sin(visual_time + float(i))))
 
 func _draw_mizuhama_background() -> void:
     for band in range(12):
@@ -1276,6 +1497,12 @@ func _draw_hud() -> void:
     var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
     if chapter_system.current_id == "chapter_02":
         objective = "Encontre Nami no porto" if chapter2_stage == 1 and not nami_recruited else ("Abra o selo nas Grutas de Aomi" if chapter2_stage == 1 else ("Atravesse o santuário submerso" if chapter2_stage == 2 else "As marés foram restauradas"))
+    elif chapter_system.current_id == "chapter_03":
+        objective = "Reúna 3 Sementes de Midori (%d/3)" % inventory.count("midori_seed") if inventory.count("midori_seed") < 3 else "Atravesse o Santuário das Raízes"
+    elif chapter_system.current_id == "chapter_04":
+        objective = "Reúna 3 Sinos Celestiais (%d/3)" % inventory.count("shiro_bell") if inventory.count("shiro_bell") < 3 else "Entre no Observatório do Firmamento"
+    elif chapter_system.current_id == "chapter_05":
+        objective = "Recupere 3 Memórias (%d/3)" % inventory.count("kuro_memory") if inventory.count("kuro_memory") < 3 else "Atravesse o Abismo do Esquecimento"
     _panel(Rect2(390, 8, 242, 64), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
     _text(Vector2(403, 21), chapter_system.get_title(), 7, Color(0.83, 0.67, 0.49))
     _text(Vector2(403, 33), chapter_system.get_objective(), 6, Color(0.72, 0.76, 0.82))
@@ -1301,6 +1528,15 @@ func _draw_dialogue() -> void:
     elif dialogue_event == "nami_recruit":
         speaker = "NAMI"
         portrait_id = "nami"
+    elif dialogue_event.begins_with("sora"):
+        speaker = "SORA"
+        portrait_id = "yume"
+    elif dialogue_event.begins_with("ren"):
+        speaker = "REN"
+        portrait_id = "raiden"
+    elif dialogue_event.begins_with("mio"):
+        speaker = "MIO"
+        portrait_id = "hikari"
     var portrait: Texture2D = textures.get(portrait_id)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
@@ -1495,11 +1731,11 @@ func _draw_ending() -> void:
         var x := float((i*83)%640)
         var y := float((i*31)%360)
         draw_circle(Vector2(x,y), 2, Color(0.95,0.7,0.78,0.7))
-    _text(Vector2(115, 102), "O PRIMEIRO SELO FOI RESTAURADO", 17, Color(1,0.85,0.65))
-    _text(Vector2(115, 145), "Mas quatro cristais ainda aguardam por seus guardiões.", 11)
-    _text(Vector2(115, 169), "A jornada de Akira está apenas começando.", 11)
+    _text(Vector2(115, 102), "OS CINCO CRISTAIS VOLTARAM A RESPLANDECER", 15, Color(1,0.85,0.65))
+    _text(Vector2(115, 145), "Akira e seus aliados restauraram o equilíbrio entre os mundos.", 10)
+    _text(Vector2(115, 169), "Kage-no-Kami finalmente teve sua história compreendida.", 10)
     _text(Vector2(115, 245), "KOKORO NO KISEKI", 20, Color(0.95,0.78,0.68))
-    _text(Vector2(115, 290), "Esta é a conclusão do prólogo jogável.", 10, Color(0.76,0.8,0.86))
+    _text(Vector2(115, 290), "FIM DA JORNADA PRINCIPAL", 10, Color(0.76,0.8,0.86))
     _text(Vector2(115, 330), "ENTER para voltar ao título", 9, Color(0.84,0.8,0.72))
 
 func _draw_game_over() -> void:

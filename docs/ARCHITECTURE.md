@@ -56,3 +56,7 @@ O Capítulo II adiciona Porto de Mizuhama, Grutas de Aomi e Santuário Submerso 
 - `BestiarySystem` registra encontros e derrotas e persiste o catálogo descoberto.
 - `CampSystem` controla locais seguros, custo de descanso e contagem de descansos.
 - As missões secundárias de Mizuhama e Aomi são integradas ao `QuestSystem` e migradas para saves antigos.
+
+## Capítulos III–V
+
+O catálogo JSON agora inclui Bosque de Midori, Santuário das Raízes, Montanhas Celestiais, Observatório do Firmamento, Terras Esquecidas e Abismo do Esquecimento. O ChapterSystem reconhece os três capítulos finais; QuestSystem adiciona suas missões sem descartar dados de saves antigos. Os itens-chave de cada região são persistidos no inventário e usados como condições de abertura dos portais. Os novos companheiros, inimigos, chefes, habilidades e relíquias ficam no GameDatabase. Os cenários de novos biomas são desenhados proceduralmente no canvas lógico de 640×360, sem exigir arquivos de imagem externos.

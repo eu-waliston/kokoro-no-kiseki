@@ -1,0 +1,103 @@
+{
+  "id": "kuro_wastes",
+  "name": "Terras Esquecidas",
+  "background": "",
+  "music": {
+    "default": "forest"
+  },
+  "theme": "shadow",
+  "obstacles": [
+    [
+      0,
+      0,
+      640,
+      38
+    ],
+    [
+      45,
+      70,
+      85,
+      60
+    ],
+    [
+      190,
+      50,
+      65,
+      65
+    ],
+    [
+      350,
+      80,
+      70,
+      55
+    ],
+    [
+      500,
+      55,
+      80,
+      70
+    ],
+    [
+      75,
+      270,
+      85,
+      45
+    ],
+    [
+      275,
+      265,
+      75,
+      50
+    ],
+    [
+      465,
+      270,
+      90,
+      45
+    ]
+  ],
+  "npcs": [
+    {
+      "id": "mio",
+      "x": 320,
+      "y": 175,
+      "sprite": "hikari",
+      "name": "Mio"
+    },
+    {
+      "id": "lost_keeper",
+      "x": 175,
+      "y": 180,
+      "sprite": "merchant",
+      "name": "Guardião dos Nomes"
+    }
+  ],
+  "portals": [
+    {
+      "id": "kuro_to_shiro",
+      "area": [
+        0,
+        130,
+        18,
+        105
+      ],
+      "target": "shiro_peak",
+      "spawn_x": 585,
+      "spawn_y": 180
+    },
+    {
+      "id": "kuro_to_abyss",
+      "area": [
+        610,
+        130,
+        30,
+        105
+      ],
+      "target": "kuro_abyss",
+      "spawn_x": 42,
+      "spawn_y": 180,
+      "requires_flag": "chapter5_ready",
+      "blocked_message": "A memória ainda não reconhece sua presença."
+    }
+  ]
+}
