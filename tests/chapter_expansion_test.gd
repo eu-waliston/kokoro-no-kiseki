@@ -15,6 +15,15 @@ func _run_tests() -> void:
     for map_id in ["midori_grove", "midori_roots", "shiro_peak", "shiro_observatory", "kuro_wastes", "kuro_abyss"]:
         assert(maps.has_map(map_id), "Mapa ausente: " + map_id)
 
+    var midori_gate: Dictionary = maps.find_portal("midori_grove", Vector2(620, 180), {"chapter3_ready":false})
+    assert(bool(midori_gate.get("blocked", false)), "A dungeon de Midori deve exigir as três sementes.")
+    midori_gate = maps.find_portal("midori_grove", Vector2(620, 180), {"chapter3_ready":true})
+    assert(not bool(midori_gate.get("blocked", true)), "A dungeon de Midori deve abrir após coletar as sementes.")
+    var shiro_gate: Dictionary = maps.find_portal("shiro_peak", Vector2(620, 180), {"chapter4_ready":false})
+    assert(bool(shiro_gate.get("blocked", false)), "O observatório deve exigir os três sinos.")
+    var kuro_gate: Dictionary = maps.find_portal("kuro_wastes", Vector2(620, 180), {"chapter5_ready":false})
+    assert(bool(kuro_gate.get("blocked", false)), "O abismo deve exigir as três memórias.")
+
     var chapters = Chapters.new()
     for chapter_id in ["chapter_03", "chapter_04", "chapter_05"]:
         assert(chapters.advance_to(chapter_id), "Capítulo ausente: " + chapter_id)
