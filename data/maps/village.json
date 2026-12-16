@@ -1,0 +1,15 @@
+{
+  "id": "village",
+  "name": "Vila de Sakura",
+  "background": "res://assets/backgrounds/village.png",
+  "music": {"default": "village"},
+  "obstacles": [[30,80,110,60],[480,80,110,60],[60,250,110,60],[496,262,108,60],[311,76,10,10],[371,76,10,10],[219,90,12,14],[424,105,12,14],[209,290,12,14],[614,65,12,14],[-1,180,12,14],[49,135,6,8],[567,123,6,8],[445,247,6,8]],
+  "npcs": [
+    {"id":"hikari","x":335,"y":192,"sprite":"hikari","name":"Hikari"},
+    {"id":"elder","x":190,"y":127,"sprite":"elder","name":"Ancião"},
+    {"id":"merchant","x":454,"y":240,"sprite":"merchant","name":"Mercador"}
+  ],
+  "portals": [
+    {"id":"east_forest","area":[610,130,30,105],"target":"forest","spawn_x":35,"spawn_y":180}
+  ]
+}
