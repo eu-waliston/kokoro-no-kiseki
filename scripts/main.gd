@@ -6,6 +6,7 @@ const InventoryScript = preload("res://scripts/systems/inventory_system.gd")
 const QuestScript = preload("res://scripts/systems/quest_system.gd")
 const CombatScript = preload("res://scripts/systems/combat_system.gd")
 const SaveScript = preload("res://scripts/systems/save_system.gd")
+const VisualFX = preload("res://scripts/visual/visual_fx.gd")
 
 const WORLD_SPEED := 118.0
 const VIEW_SIZE := Vector2(640, 360)
@@ -48,6 +49,7 @@ var textures: Dictionary = {}
 var backgrounds: Dictionary = {}
 var music_player: AudioStreamPlayer
 var current_music := ""
+var visual_time := 0.0
 var rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -71,6 +73,7 @@ func _load_assets() -> void:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
 
 func _process(delta: float) -> void:
+    visual_time += delta
     if notice_timer > 0.0:
         notice_timer -= delta
         if notice_timer <= 0.0:
@@ -735,35 +738,72 @@ func _draw() -> void:
         "credits": _draw_credits()
 
 func _text(pos: Vector2, value: String, size: int = 12, color: Color = Color(0.94, 0.91, 0.84)) -> void:
+    draw_string(ThemeDB.fallback_font, pos + Vector2(1, 1), value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, Color(0.015, 0.02, 0.035, 0.88))
     draw_string(ThemeDB.fallback_font, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
 func _panel(rect: Rect2, fill: Color = Color(0.07, 0.08, 0.13, 0.96), border: Color = Color(0.76, 0.62, 0.39)) -> void:
+    draw_rect(Rect2(rect.position + Vector2(3, 4), rect.size), Color(0.008, 0.012, 0.025, 0.62), true)
     draw_rect(rect, fill, true)
     draw_rect(rect, border, false, 2.0)
+    draw_line(rect.position + Vector2(4, 3), Vector2(rect.end.x - 4, rect.position.y + 3), Color(1.0, 0.88, 0.67, 0.24), 1.0)
+    draw_line(Vector2(rect.position.x + 4, rect.end.y - 3), rect.end - Vector2(4, 3), Color(0.015, 0.02, 0.035, 0.7), 1.0)
+    draw_rect(Rect2(rect.position + Vector2(2, 2), Vector2(3, 3)), Color(1.0, 0.88, 0.65, 0.8), true)
+    draw_rect(Rect2(rect.end - Vector2(5, 5), Vector2(3, 3)), Color(1.0, 0.88, 0.65, 0.8), true)
+
+func _meter(pos: Vector2, width: float, value: float, maximum: float, color: Color) -> void:
+    draw_rect(Rect2(pos, Vector2(width, 5)), Color(0.025, 0.035, 0.05, 0.95), true)
+    var ratio := clampf(value / maxf(maximum, 1.0), 0.0, 1.0)
+    if ratio > 0.0:
+        draw_rect(Rect2(pos + Vector2(1, 1), Vector2((width - 2.0) * ratio, 3)), color, true)
+        draw_rect(Rect2(pos + Vector2(1, 1), Vector2((width - 2.0) * ratio, 1)), color.lightened(0.28), true)
 
 func _draw_title() -> void:
-    draw_rect(Rect2(0, 0, 640, 360), Color(0.035, 0.035, 0.07), true)
-    # moon and distant ridge
-    draw_circle(Vector2(485, 82), 38, Color(0.88, 0.76, 0.74, 0.9))
-    draw_circle(Vector2(498, 70), 37, Color(0.035, 0.035, 0.07))
-    draw_colored_polygon(PackedVector2Array([Vector2(0,245),Vector2(110,150),Vector2(190,215),Vector2(290,130),Vector2(400,225),Vector2(505,155),Vector2(640,245),Vector2(640,360),Vector2(0,360)]), Color(0.12,0.17,0.22))
-    for i in range(24):
+    for band in range(18):
+        var ratio := float(band) / 17.0
+        var color := Color(0.025, 0.035, 0.085).lerp(Color(0.20, 0.105, 0.17), ratio)
+        draw_rect(Rect2(0, band * 20, 640, 21), color, true)
+    draw_circle(Vector2(505, 83), 48, Color(0.95, 0.61, 0.67, 0.08))
+    draw_circle(Vector2(505, 83), 36, Color(0.97, 0.82, 0.73, 0.96))
+    draw_circle(Vector2(519, 70), 34, Color(0.075, 0.06, 0.12, 0.98))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(0, 240), Vector2(90, 160), Vector2(165, 224), Vector2(280, 136),
+        Vector2(390, 225), Vector2(500, 160), Vector2(640, 232), Vector2(640, 360), Vector2(0, 360)
+    ]), Color(0.105, 0.16, 0.23))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(0, 278), Vector2(135, 214), Vector2(236, 274), Vector2(355, 203),
+        Vector2(470, 275), Vector2(570, 212), Vector2(640, 262), Vector2(640, 360), Vector2(0, 360)
+    ]), Color(0.055, 0.105, 0.15))
+    draw_rect(Rect2(468, 205, 8, 102), Color(0.18, 0.075, 0.10), true)
+    draw_rect(Rect2(548, 205, 8, 102), Color(0.18, 0.075, 0.10), true)
+    draw_rect(Rect2(455, 194, 114, 8), Color(0.24, 0.09, 0.12), true)
+    draw_rect(Rect2(446, 187, 132, 7), Color(0.40, 0.12, 0.17), true)
+    draw_rect(Rect2(479, 210, 66, 5), Color(0.40, 0.12, 0.17), true)
+    for i in range(34):
         var x := float((i * 73) % 640)
-        var y := float(245 + (i * 19) % 100)
-        draw_circle(Vector2(x,y), 1.5, Color(0.93,0.7,0.77,0.6))
-    _text(Vector2(76, 100), "心の奇跡", 29, Color(0.98,0.83,0.69))
-    _text(Vector2(78, 133), "KOKORO NO KISEKI", 19, Color(0.97,0.91,0.8))
-    _text(Vector2(80, 155), "O MILAGRE DO CORAÇÃO", 9, Color(0.74,0.72,0.76))
+        var y := float((i * 37) % 190)
+        var twinkle := 0.42 + 0.32 * sin(visual_time * 1.5 + float(i))
+        draw_rect(Rect2(x, y, 1.5, 1.5), Color(1.0, 0.86, 0.79, twinkle), true)
+    VisualFX.draw_title_particles(self, visual_time)
+    draw_rect(Rect2(56, 58, 332, 116), Color(0.025, 0.035, 0.07, 0.68), true)
+    draw_rect(Rect2(56, 58, 3, 116), Color(0.82, 0.42, 0.48), true)
+    _text(Vector2(78, 99), "心の奇跡", 31, Color(1.0, 0.84, 0.73))
+    _text(Vector2(80, 128), "KOKORO NO KISEKI", 17, Color(0.98, 0.91, 0.82))
+    _text(Vector2(82, 148), "O MILAGRE DO CORAÇÃO", 8, Color(0.75, 0.75, 0.83))
     var labels := ["Nova Jornada", "Continuar", "Créditos"]
     for i in range(labels.size()):
-        var col := Color(1.0,0.82,0.55) if i == title_index else Color(0.76,0.78,0.82)
-        _text(Vector2(92, 220 + i * 25), ("▶ " if i == title_index else "   ") + labels[i], 13, col)
-    _text(Vector2(80, 337), "WASD / SETAS  •  ENTER CONFIRMA", 9, Color(0.65,0.68,0.73))
+        var row := Rect2(76, 205 + i * 27, 190, 23)
+        if i == title_index:
+            _panel(row, Color(0.22, 0.09, 0.15, 0.92), Color(0.88, 0.62, 0.48))
+        var col := Color(1.0, 0.85, 0.65) if i == title_index else Color(0.79, 0.81, 0.87)
+        _text(Vector2(91, 221 + i * 27), ("◆ " if i == title_index else "  ") + labels[i], 11, col)
+    _text(Vector2(78, 337), "WASD / SETAS  •  ENTER CONFIRMA", 8, Color(0.67, 0.71, 0.79))
+    _text(Vector2(500, 337), "v0.2 • SAKURA", 8, Color(0.83, 0.67, 0.70))
 
 func _draw_world() -> void:
     var bg: Texture2D = backgrounds.get(map_id)
     if bg != null:
         draw_texture_rect(bg, Rect2(0,0,640,360), false)
+    VisualFX.draw_world_ambience(self, map_id, visual_time)
     if map_id == "village":
         _draw_entity(Vector2(335,192), "hikari", "Hikari")
         _draw_entity(Vector2(190,127), "elder", "Ancião")
@@ -788,34 +828,79 @@ func _draw_world() -> void:
     _draw_entity(player_pos, "akira", "")
     _draw_hud()
     if notice != "":
-        _panel(Rect2(112, 12, 416, 30), Color(0.04,0.05,0.09,0.9), Color(0.72,0.61,0.44))
-        _text(Vector2(124,32), notice, 10, Color(1.0,0.9,0.72))
+        _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
+        _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
 
 func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
     var texture: Texture2D = textures.get(sprite_id)
+    var bob := sin(visual_time * 2.1 + pos.x * 0.035) * 1.15
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(pos.x - 12, pos.y - 1), Vector2(pos.x - 7, pos.y - 4),
+        Vector2(pos.x + 7, pos.y - 4), Vector2(pos.x + 12, pos.y - 1),
+        Vector2(pos.x + 7, pos.y + 1), Vector2(pos.x - 7, pos.y + 1)
+    ]), Color(0.015, 0.02, 0.035, 0.48))
     if texture != null:
-        draw_texture_rect(texture, Rect2(pos.x-18, pos.y-46, 36, 48), false)
+        draw_texture_rect(texture, Rect2(pos.x - 18, pos.y - 46 - bob, 36, 48), false)
     if name != "":
-        _text(Vector2(pos.x-24, pos.y-43), name, 8, Color(1.0,0.93,0.79))
+        var plate_width := maxf(38.0, name.length() * 5.5 + 12.0)
+        var plate := Rect2(pos.x - plate_width * 0.5, pos.y - 58 - bob, plate_width, 13)
+        draw_rect(plate, Color(0.025, 0.035, 0.06, 0.88), true)
+        draw_rect(Rect2(plate.position, Vector2(plate.size.x, 1)), Color(0.89, 0.70, 0.48, 0.72), true)
+        _text(Vector2(plate.position.x + 5, plate.position.y + 10), name, 7, Color(1.0, 0.94, 0.83))
+    elif sprite_id == "akira":
+        draw_circle(Vector2(pos.x, pos.y - 40 - bob), 1.5, Color(1.0, 0.86, 0.63, 0.65))
 
 func _draw_hud() -> void:
-    _panel(Rect2(8, 8, 190, 54), Color(0.035,0.045,0.065,0.88), Color(0.72,0.61,0.44))
+    _panel(Rect2(8, 8, 218, 70), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
     var main_member: Dictionary = party[0] if not party.is_empty() else {}
     if not main_member.is_empty():
-        _text(Vector2(18,25), "%s  Nv.%d" % [main_member.name, main_member.level], 10)
-        _text(Vector2(18,40), "HP %d/%d  MP %d/%d" % [main_member.hp, main_member.max_hp, main_member.mp, main_member.max_mp], 9, Color(0.78,0.91,0.88))
-    _text(Vector2(18,54), "%d Mon" % inventory.gold, 8, Color(0.98,0.82,0.48))
-    var objective := "Objetivo: falar com Hikari" if quest_stage == 0 else ("Objetivo: encontrar o fragmento" if quest_stage == 1 else ("Objetivo: purificar o santuário" if not boss_defeated else "Objetivo: retornar a Hikari"))
-    _panel(Rect2(360, 8, 272, 34), Color(0.035,0.045,0.065,0.88), Color(0.72,0.61,0.44))
-    _text(Vector2(370,29), objective, 9, Color(0.95,0.88,0.74))
-    _text(Vector2(15,350), "E interagir  •  I itens  Q missões  C grupo  ESC menu  F5 salvar", 8, Color(0.93,0.91,0.85))
+        _text(Vector2(20, 25), "%s  Nv.%d" % [main_member.name, main_member.level], 10, Color(1.0, 0.87, 0.69))
+        _text(Vector2(20, 41), "HP", 7, Color(0.83, 0.88, 0.91))
+        _meter(Vector2(43, 36), 105, float(main_member.hp), float(main_member.max_hp), Color(0.30, 0.78, 0.56))
+        _text(Vector2(154, 41), "%d/%d" % [main_member.hp, main_member.max_hp], 7, Color(0.80, 0.91, 0.84))
+        _text(Vector2(20, 56), "MP", 7, Color(0.83, 0.88, 0.91))
+        _meter(Vector2(43, 51), 105, float(main_member.mp), float(main_member.max_mp), Color(0.39, 0.62, 0.94))
+        _text(Vector2(154, 56), "%d/%d" % [main_member.mp, main_member.max_mp], 7, Color(0.79, 0.86, 1.0))
+    _text(Vector2(20, 70), "◈ %d Mon" % inventory.gold, 8, Color(1.0, 0.82, 0.52))
+    var objective := "Fale com Hikari" if quest_stage == 0 else ("Encontre o fragmento" if quest_stage == 1 else ("Purifique o santuário" if not boss_defeated else "Retorne para Hikari"))
+    _panel(Rect2(390, 8, 242, 44), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
+    _text(Vector2(403, 24), "JORNADA ATUAL", 7, Color(0.83, 0.67, 0.49))
+    _text(Vector2(403, 40), objective, 9, Color(0.97, 0.90, 0.78))
+    draw_rect(Rect2(8, 332, 624, 20), Color(0.018, 0.025, 0.045, 0.82), true)
+    draw_line(Vector2(8, 332), Vector2(632, 332), Color(0.70, 0.53, 0.42, 0.42), 1.0)
+    _text(Vector2(17, 346), "E interagir   I itens   Q missões   C grupo   ESC menu   F5 salvar", 7, Color(0.80, 0.82, 0.85))
 
 func _draw_dialogue() -> void:
-    _panel(Rect2(24, 244, 592, 104), Color(0.035,0.045,0.08,0.97), Color(0.83,0.68,0.43))
+    _panel(Rect2(22, 238, 596, 110), Color(0.025, 0.035, 0.075, 0.98), Color(0.88, 0.69, 0.47))
+    var speaker := "AKIRA"
+    var portrait_id := "akira"
+    if dialogue_event.begins_with("hikari"):
+        speaker = "HIKARI"
+        portrait_id = "hikari"
+    elif dialogue_event.begins_with("elder"):
+        speaker = "ANCIÃO"
+        portrait_id = "elder"
+    elif dialogue_event == "raiden_recruit":
+        speaker = "RAIDEN"
+        portrait_id = "raiden"
+    var portrait: Texture2D = textures.get(portrait_id)
+    draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
+    draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
+    if portrait != null:
+        draw_texture_rect(portrait, Rect2(45, 260, 44, 58), false)
+    _text(Vector2(112, 261), speaker, 8, Color(1.0, 0.79, 0.58))
     if dialogue_index < dialogue_lines.size():
         var line := dialogue_lines[dialogue_index]
-        _text(Vector2(42, 278), line, 11, Color(0.96,0.93,0.86))
-    _text(Vector2(492, 330), "ENTER / E  ▶", 9, Color(0.94,0.78,0.53))
+        var split_at := 68
+        if line.length() > split_at:
+            var word_break := line.rfind(" ", split_at)
+            if word_break > 30:
+                split_at = word_break
+            _text(Vector2(112, 285), line.substr(0, split_at), 10, Color(0.96, 0.94, 0.88))
+            _text(Vector2(112, 304), line.substr(split_at).strip_edges(), 10, Color(0.96, 0.94, 0.88))
+        else:
+            _text(Vector2(112, 291), line, 10, Color(0.96, 0.94, 0.88))
+    _text(Vector2(500, 334), "ENTER / E  ▶", 8, Color(0.94, 0.78, 0.55))
 
 func _draw_menu() -> void:
     _panel(Rect2(92, 42, 456, 276), Color(0.035,0.045,0.08,0.98), Color(0.83,0.68,0.43))
@@ -847,51 +932,84 @@ func _draw_menu() -> void:
     _text(Vector2(116, 302), "↑↓ navegar  ENTER selecionar  ESC voltar", 9, Color(0.71,0.73,0.79))
 
 func _draw_combat() -> void:
-    draw_rect(Rect2(0,0,640,360), Color(0.045,0.045,0.085), true)
-    draw_rect(Rect2(0,0,640,218), Color(0.11,0.12,0.18), true)
-    draw_colored_polygon(PackedVector2Array([Vector2(0,202),Vector2(150,150),Vector2(320,200),Vector2(480,146),Vector2(640,195),Vector2(640,230),Vector2(0,230)]), Color(0.18,0.2,0.24))
-    for i in range(combat.enemies.size()):
-        var enemy: Dictionary = combat.enemies[i]
-        var x := 420.0 + float(i)*82.0
-        var tex: Texture2D = textures.get(str(enemy.get("sprite", "oni")))
-        if tex != null:
-            draw_texture_rect(tex, Rect2(x-24, 94, 48, 48), false)
-        _text(Vector2(x-30,86), str(enemy.name), 8, Color(1.0,0.84,0.78))
-        var bar_w := 50.0
-        draw_rect(Rect2(x-25,148,bar_w,5), Color(0.2,0.14,0.16), true)
-        draw_rect(Rect2(x-25,148,bar_w*float(enemy.hp)/max(1.0,float(enemy.max_hp)),5), Color(0.76,0.24,0.29), true)
-    _panel(Rect2(12, 226, 300, 122), Color(0.035,0.045,0.08,0.98), Color(0.79,0.65,0.43))
-    _text(Vector2(27,246), "GRUPO", 10, Color(1,0.84,0.61))
+    draw_rect(Rect2(0, 0, 640, 360), Color(0.035, 0.04, 0.075), true)
+    var is_boss := false
+    for foe in combat.enemies:
+        if bool(foe.get("boss", false)):
+            is_boss = true
+    VisualFX.draw_battle_backdrop(self, visual_time, is_boss)
+    draw_rect(Rect2(0, 205, 640, 155), Color(0.025, 0.035, 0.06, 0.94), true)
+    draw_line(Vector2(0, 205), Vector2(640, 205), Color(0.72, 0.50, 0.47, 0.35), 1.0)
     for i in range(min(3, party.size())):
         var member: Dictionary = party[i]
-        var y := 266 + i*25
-        _text(Vector2(27,y), "%s  Nv.%d" % [member.name, member.level], 9)
-        _text(Vector2(155,y), "HP %d/%d" % [member.hp, member.max_hp], 8, Color(0.68,0.91,0.78))
-        _text(Vector2(235,y), "MP %d" % member.mp, 8, Color(0.7,0.82,1.0))
-    _panel(Rect2(326, 226, 302, 122), Color(0.035,0.045,0.08,0.98), Color(0.79,0.65,0.43))
+        var x := 78.0 + float(i) * 82.0
+        var y := 155.0 + sin(visual_time * 2.2 + float(i)) * 1.2
+        var sprite_id := str(member.get("sprite", "akira"))
+        var portrait: Texture2D = textures.get(sprite_id)
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(x - 17, 178), Vector2(x - 11, 173), Vector2(x + 11, 173),
+            Vector2(x + 17, 178), Vector2(x + 11, 182), Vector2(x - 11, 182)
+        ]), Color(0.01, 0.015, 0.03, 0.52))
+        if portrait != null:
+            draw_texture_rect(portrait, Rect2(x - 21, y - 54, 42, 56), false)
+        _text(Vector2(x - 25, 188), str(member.get("name", "")), 7, Color(0.85, 0.90, 0.93))
+    for i in range(combat.enemies.size()):
+        var enemy: Dictionary = combat.enemies[i]
+        var x := 420.0 + float(i) * 82.0
+        var tex: Texture2D = textures.get(str(enemy.get("sprite", "oni")))
+        var enemy_scale := 1.0 if not bool(enemy.get("boss", false)) else 1.45
+        var sprite_size := Vector2(54, 58) * enemy_scale
+        var sprite_y := 128.0 - sin(visual_time * 2.0 + float(i) * 1.6) * 1.4
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(x - 22 * enemy_scale, 169), Vector2(x - 14 * enemy_scale, 164),
+            Vector2(x + 14 * enemy_scale, 164), Vector2(x + 22 * enemy_scale, 169),
+            Vector2(x + 14 * enemy_scale, 174), Vector2(x - 14 * enemy_scale, 174)
+        ]), Color(0.01, 0.012, 0.025, 0.62))
+        if tex != null:
+            draw_texture_rect(tex, Rect2(Vector2(x, sprite_y) - sprite_size * 0.5, sprite_size), false)
+        _text(Vector2(x - 35, 88), str(enemy.name), 7, Color(1.0, 0.84, 0.79))
+        var bar_w := 56.0
+        draw_rect(Rect2(x - 28, 96, bar_w, 5), Color(0.18, 0.08, 0.11), true)
+        draw_rect(Rect2(x - 27, 97, (bar_w - 2.0) * clampf(float(enemy.hp) / maxf(1.0, float(enemy.max_hp)), 0.0, 1.0), 3), Color(0.84, 0.26, 0.34), true)
+    _panel(Rect2(12, 226, 300, 122), Color(0.025, 0.035, 0.075, 0.98), Color(0.79, 0.65, 0.43))
+    _text(Vector2(27, 246), "GRUPO", 9, Color(1, 0.84, 0.61))
+    for i in range(min(3, party.size())):
+        var member: Dictionary = party[i]
+        var y := 266 + i * 25
+        _text(Vector2(27, y), "%s  Nv.%d" % [member.name, member.level], 8)
+        _meter(Vector2(128, y - 5), 74, float(member.hp), float(member.max_hp), Color(0.30, 0.78, 0.56))
+        _text(Vector2(208, y), "%d/%d" % [member.hp, member.max_hp], 7, Color(0.72, 0.91, 0.80))
+        _text(Vector2(265, y), "MP %d" % member.mp, 7, Color(0.70, 0.82, 1.0))
+    _panel(Rect2(326, 226, 302, 122), Color(0.025, 0.035, 0.075, 0.98), Color(0.79, 0.65, 0.43))
     if menu_page == "battle":
         var actor: Dictionary = combat.current_actor()
-        _text(Vector2(340,246), "TURNO: %s" % actor.get("name", "-"), 10, Color(1,0.84,0.61))
+        _text(Vector2(340, 246), "TURNO: %s" % actor.get("name", "-"), 9, Color(1, 0.84, 0.61))
         var opts := ["Ataque", "Habilidade", "Defender", "Item", "Sincronia (%d%%)" % combat.sync_meter, "Fugir"]
         for i in range(opts.size()):
             var x := 342.0 if i < 3 else 488.0
-            var y := 270.0 + float(i % 3)*22.0
-            _text(Vector2(x,y), ("▶ " if i==combat_index else "  ")+opts[i], 9, Color(1,0.86,0.65) if i==combat_index else Color(0.82,0.84,0.89))
+            var y := 270.0 + float(i % 3) * 22.0
+            if i == combat_index:
+                draw_rect(Rect2(x - 3, y - 12, 135, 16), Color(0.27, 0.12, 0.16, 0.94), true)
+            _text(Vector2(x, y), ("▶ " if i == combat_index else "  ") + opts[i], 8, Color(1, 0.86, 0.65) if i == combat_index else Color(0.82, 0.84, 0.89))
     elif menu_page == "skills":
-        _text(Vector2(340,246), "HABILIDADES", 10, Color(1,0.84,0.61))
+        _text(Vector2(340, 246), "HABILIDADES", 9, Color(1, 0.84, 0.61))
         var skills := _current_skills()
         for i in range(skills.size()):
             var data: Dictionary = Database.skill_data(str(skills[i]))
-            _text(Vector2(344, 270+i*18), ("▶ " if i==sub_index else "  ")+"%s  MP %d" % [data.get("name","?"), data.get("cost",0)], 9, Color(1,0.86,0.65) if i==sub_index else Color(0.82,0.84,0.89))
+            if i == sub_index:
+                draw_rect(Rect2(338, 258 + i * 18, 280, 16), Color(0.27, 0.12, 0.16, 0.94), true)
+            _text(Vector2(344, 270 + i * 18), ("▶ " if i == sub_index else "  ") + "%s  MP %d" % [data.get("name", "?"), data.get("cost", 0)], 8, Color(1, 0.86, 0.65) if i == sub_index else Color(0.82, 0.84, 0.89))
     elif menu_page == "items":
-        _text(Vector2(340,246), "ITENS DE COMBATE", 10, Color(1,0.84,0.61))
+        _text(Vector2(340, 246), "ITENS DE COMBATE", 9, Color(1, 0.84, 0.61))
         var ids := _combat_item_ids()
         for i in range(ids.size()):
             var data: Dictionary = Database.item_data(str(ids[i]))
-            _text(Vector2(344, 270+i*18), ("▶ " if i==sub_index else "  ")+"%s x%d" % [data.get("name",ids[i]), inventory.count(str(ids[i]))], 9, Color(1,0.86,0.65) if i==sub_index else Color(0.82,0.84,0.89))
-    var recent: Array = combat.log.slice(max(0, combat.log.size()-2), combat.log.size())
+            if i == sub_index:
+                draw_rect(Rect2(338, 258 + i * 18, 280, 16), Color(0.27, 0.12, 0.16, 0.94), true)
+            _text(Vector2(344, 270 + i * 18), ("▶ " if i == sub_index else "  ") + "%s x%d" % [data.get("name", ids[i]), inventory.count(str(ids[i]))], 8, Color(1, 0.86, 0.65) if i == sub_index else Color(0.82, 0.84, 0.89))
+    var recent: Array = combat.log.slice(max(0, combat.log.size() - 2), combat.log.size())
     if not recent.is_empty():
-        _text(Vector2(18, 210), str(recent[recent.size()-1]), 8, Color(0.94,0.86,0.78))
+        _text(Vector2(18, 216), str(recent[recent.size() - 1]), 7, Color(0.94, 0.86, 0.78))
 
 func _draw_combat_end() -> void:
     _panel(Rect2(170, 118, 300, 116), Color(0.025,0.035,0.06,0.98), Color(0.85,0.7,0.46))

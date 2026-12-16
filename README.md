@@ -72,6 +72,10 @@ docs/                   GDD, arquitetura, requisitos e notas dos módulos
 tests/                  Smoke test para executar no Godot
 ```
 
+## Evolução gráfica v0.2
+
+A passada visual adiciona efeitos ambientais procedurais, iluminação de lanternas, vaga-lumes, partículas de sakura, selo espiritual animado, HUD com medidores de HP/MP, retratos nos diálogos e maior presença visual do grupo em batalha. Detalhes em docs/VISUAL_UPGRADE_V0.2.md.
+
 ## Arquitetura
 
 - **GameDatabase**: dados-base e definições de jogo.
