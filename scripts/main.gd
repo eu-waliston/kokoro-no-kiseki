@@ -97,7 +97,7 @@ func _ready() -> void:
 
 func _load_assets() -> void:
     for map_key in ["village", "forest", "shrine"]:
-        var background_path := world_maps.get_background_path(map_key)
+        var background_path: String = world_maps.get_background_path(map_key)
         if not background_path.is_empty():
             backgrounds[map_key] = load(background_path)
     for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
@@ -188,7 +188,7 @@ func _is_blocked(pos: Vector2) -> bool:
     return false
 
 func _check_portals() -> void:
-    var portal := world_maps.find_portal(map_id, player_pos, _world_flags())
+    var portal: Dictionary = world_maps.find_portal(map_id, player_pos, _world_flags())
     if portal.is_empty():
         return
     if bool(portal.get("blocked", false)):
@@ -220,7 +220,7 @@ func _apply_map_change(new_map: String, spawn: Vector2) -> void:
     velocity = Vector2.ZERO
     encounter_cooldown = 2.5
     encounter_roll_timer = 0.0
-    var track := world_maps.get_music(map_id, _world_flags())
+    var track: String = world_maps.get_music(map_id, _world_flags())
     _play_music(track)
 
 func _check_encounters() -> void:

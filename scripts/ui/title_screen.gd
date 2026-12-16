@@ -34,7 +34,7 @@ func _ready() -> void:
     _build_page()
 
 func _process(_delta: float) -> void:
-    visible = game != null and game.mode == "title"
+    visible = game != null and game.has_method("_new_game") and str(game.get("mode")) == "title"
 
 func _input(event: InputEvent) -> void:
     if not visible or not (event is InputEventKey):
