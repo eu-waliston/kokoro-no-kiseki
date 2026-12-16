@@ -1,0 +1,74 @@
+{
+  "id": "shiro_observatory",
+  "name": "Observatório do Firmamento",
+  "background": "",
+  "music": {
+    "default": "undersea_boss"
+  },
+  "theme": "celestial_dungeon",
+  "obstacles": [
+    [
+      0,
+      0,
+      640,
+      40
+    ],
+    [
+      70,
+      70,
+      70,
+      45
+    ],
+    [
+      195,
+      75,
+      65,
+      50
+    ],
+    [
+      330,
+      55,
+      65,
+      65
+    ],
+    [
+      465,
+      75,
+      75,
+      45
+    ],
+    [
+      70,
+      270,
+      75,
+      40
+    ],
+    [
+      250,
+      270,
+      70,
+      45
+    ],
+    [
+      455,
+      265,
+      90,
+      50
+    ]
+  ],
+  "npcs": [],
+  "portals": [
+    {
+      "id": "observatory_to_peak",
+      "area": [
+        0,
+        130,
+        18,
+        105
+      ],
+      "target": "shiro_peak",
+      "spawn_x": 585,
+      "spawn_y": 180
+    }
+  ]
+}
