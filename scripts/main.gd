@@ -801,7 +801,7 @@ func _handle_menu_input(key: int) -> void:
             mode = "world"
         return
     var max_index := 0
-    if menu_page == "pause": max_index = 5
+    if menu_page == "pause": max_index = 6
     elif menu_page == "bestiary": max_index = max(0, bestiary_ids.size() - 1)
     elif menu_page == "save_slots": max_index = 3
     elif menu_page == "inventory": max_index = max(0, inventory.items.size() - 1)
