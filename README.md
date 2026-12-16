@@ -95,13 +95,16 @@ O jogo salva localmente no diretório de dados do usuário do Godot. `SaveSystem
 
 Os fundos e sprites desta entrega foram criados como placeholders originais em pixel art. As quatro trilhas WAV são composições sintetizadas originais para o protótipo, com timbres de pluck/pad inspirados em escalas pentatônicas. São material de produção inicial, não uma trilha orquestral final.
 
-## Teste automatizado
+## Testes automatizados
 
 Com Godot instalado:
 
 ```bash
 godot --headless --path . --script tests/smoke_test.gd
+godot --headless --path . --script tests/character_sprite_test.gd
 ```
+
+A versão v0.9 integra o spritesheet direcional 4×4 de Akira em `assets/sprites/akira_directional.png`, com caminhada animada nas quatro direções e pose voltada aos inimigos no combate. Consulte `docs/VISUAL_GAMEPLAY_ROADMAP.md` para as próximas etapas visuais.
 
 ## Limitações conhecidas desta entrega
 

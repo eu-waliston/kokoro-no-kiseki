@@ -7,6 +7,7 @@ const QuestScript = preload("res://scripts/systems/quest_system.gd")
 const CombatScript = preload("res://scripts/systems/combat_system.gd")
 const SaveScript = preload("res://scripts/systems/save_system.gd")
 const VisualFX = preload("res://scripts/visual/visual_fx.gd")
+const CharacterSprite = preload("res://scripts/visual/character_sprite.gd")
 
 const WORLD_SPEED := 118.0
 const VIEW_SIZE := Vector2(640, 360)
@@ -45,6 +46,9 @@ var shop_stock: Array = []
 var selected_shop_item := 0
 var battle_reward := {}
 var player_sprite: Texture2D
+var akira_directional_sheet: Texture2D
+var player_is_moving := false
+var player_animation_time := 0.0
 var textures: Dictionary = {}
 var backgrounds: Dictionary = {}
 var music_player: AudioStreamPlayer
@@ -71,6 +75,7 @@ func _load_assets() -> void:
     backgrounds["shrine"] = load("res://assets/backgrounds/shrine.png")
     for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
+    akira_directional_sheet = load("res://assets/sprites/akira_directional.png") as Texture2D
 
 func _process(delta: float) -> void:
     visual_time += delta
@@ -82,9 +87,12 @@ func _process(delta: float) -> void:
         play_time += delta
         encounter_cooldown = max(0.0, encounter_cooldown - delta)
         _update_world(delta)
+    else:
+        player_is_moving = false
     queue_redraw()
 
 func _update_world(delta: float) -> void:
+    player_is_moving = false
     var direction := Vector2.ZERO
     if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT): direction.x -= 1.0
     if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT): direction.x += 1.0
@@ -99,6 +107,10 @@ func _update_world(delta: float) -> void:
         var next_pos := player_pos + direction * WORLD_SPEED * delta
         if not _is_blocked(next_pos):
             player_pos = next_pos
+            player_is_moving = true
+            player_animation_time += delta
+        else:
+            player_animation_time = 0.0
         _check_portals()
         _check_encounters()
 
@@ -843,7 +855,18 @@ func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
         Vector2(pos.x + 7, pos.y - 4), Vector2(pos.x + 12, pos.y - 1),
         Vector2(pos.x + 7, pos.y + 1), Vector2(pos.x - 7, pos.y + 1)
     ]), Color(0.015, 0.02, 0.035, 0.48))
-    if texture != null:
+    if sprite_id == "akira" and akira_directional_sheet != null:
+        var frame := CharacterSprite.animation_frame(player_animation_time, player_is_moving, 8.0)
+        var source_rect: Rect2 = CharacterSprite.frame_rect(player_facing, frame)
+        draw_texture_rect_region(
+            akira_directional_sheet,
+            Rect2(pos.x - 21, pos.y - 56 - bob, 42, 56),
+            source_rect,
+            Color.WHITE,
+            false,
+            true
+        )
+    elif texture != null:
         draw_texture_rect(texture, Rect2(pos.x - 18, pos.y - 46 - bob, 36, 48), false)
     if name != "":
         var plate_width := maxf(38.0, name.length() * 5.5 + 12.0)
@@ -954,7 +977,16 @@ func _draw_combat() -> void:
             Vector2(x - 17, 178), Vector2(x - 11, 173), Vector2(x + 11, 173),
             Vector2(x + 17, 178), Vector2(x + 11, 182), Vector2(x - 11, 182)
         ]), Color(0.01, 0.015, 0.03, 0.52))
-        if portrait != null:
+        if sprite_id == "akira" and akira_directional_sheet != null:
+            draw_texture_rect_region(
+                akira_directional_sheet,
+                Rect2(x - 21, y - 54, 42, 56),
+                CharacterSprite.frame_rect("right", 0),
+                Color.WHITE,
+                false,
+                true
+            )
+        elif portrait != null:
             draw_texture_rect(portrait, Rect2(x - 21, y - 54, 42, 56), false)
         _text(Vector2(x - 25, 188), str(member.get("name", "")), 7, Color(0.85, 0.90, 0.93))
     for i in range(combat.enemies.size()):
