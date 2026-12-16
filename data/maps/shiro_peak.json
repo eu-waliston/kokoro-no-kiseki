@@ -1,0 +1,103 @@
+{
+  "id": "shiro_peak",
+  "name": "Montanhas Celestiais",
+  "background": "",
+  "music": {
+    "default": "aomi"
+  },
+  "theme": "celestial",
+  "obstacles": [
+    [
+      0,
+      0,
+      640,
+      38
+    ],
+    [
+      55,
+      80,
+      80,
+      55
+    ],
+    [
+      200,
+      45,
+      65,
+      65
+    ],
+    [
+      365,
+      75,
+      75,
+      60
+    ],
+    [
+      510,
+      55,
+      70,
+      70
+    ],
+    [
+      85,
+      270,
+      90,
+      40
+    ],
+    [
+      280,
+      270,
+      80,
+      45
+    ],
+    [
+      470,
+      265,
+      90,
+      45
+    ]
+  ],
+  "npcs": [
+    {
+      "id": "ren",
+      "x": 320,
+      "y": 175,
+      "sprite": "raiden",
+      "name": "Ren"
+    },
+    {
+      "id": "shiro_monk",
+      "x": 175,
+      "y": 180,
+      "sprite": "elder",
+      "name": "Monge Celestial"
+    }
+  ],
+  "portals": [
+    {
+      "id": "shiro_to_midori",
+      "area": [
+        0,
+        130,
+        18,
+        105
+      ],
+      "target": "midori_grove",
+      "spawn_x": 585,
+      "spawn_y": 180
+    },
+    {
+      "id": "shiro_to_tower",
+      "area": [
+        610,
+        130,
+        30,
+        105
+      ],
+      "target": "shiro_observatory",
+      "spawn_x": 42,
+      "spawn_y": 180,
+      "requires_flag": "chapter4_ready",
+      "blocked_message": "O selo celeste impede a entrada no observatório."
+    }
+  ]
+}
