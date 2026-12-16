@@ -10,6 +10,7 @@ static func character_data(character_id: String) -> Dictionary:
         "sora": {"id":"sora", "name":"Sora", "role":"Guardião da Floresta", "max_hp":138, "max_mp":58, "atk":19, "def":15, "matk":14, "mdef":14, "spd":15, "luk":12, "level":9, "exp":0, "sprite":"yume", "skills":["thorn_strike", "verdant_aegis", "spirit_wave"]},
         "ren": {"id":"ren", "name":"Ren", "role":"Monge Celestial", "max_hp":120, "max_mp":92, "atk":12, "def":14, "matk":25, "mdef":22, "spd":16, "luk":14, "level":14, "exp":0, "sprite":"raiden", "skills":["starfall", "skyward_guard", "moonlight_pulse"]},
         "mio": {"id":"mio", "name":"Mio", "role":"Espírito Errante", "max_hp":108, "max_mp":110, "atk":9, "def":11, "matk":29, "mdef":24, "spd":18, "luk":20, "level":19, "exp":0, "sprite":"hikari", "skills":["void_lantern", "memory_drain", "spirit_barrier"]}
+    }
     if not records.has(character_id):
         return {}
     var character: Dictionary = records[character_id].duplicate(true)
@@ -42,6 +43,7 @@ static func enemy_data(enemy_id: String) -> Dictionary:
         "forgotten_wraith": {"id":"forgotten_wraith", "name":"Sombra sem Nome", "max_hp":620, "atk":68, "def":35, "exp":390, "mon":175, "weaknesses":["light"], "resistances":["shadow","spirit"], "sprite":"wisp", "boss":false},
         "abyss_oni": {"id":"abyss_oni", "name":"Oni do Vazio", "max_hp":760, "atk":74, "def":42, "exp":470, "mon":210, "weaknesses":["light"], "resistances":["shadow","fire"], "sprite":"oni", "boss":false},
         "kage_no_kami": {"id":"kage_no_kami", "name":"Kage-no-Kami, Coração Esquecido", "max_hp":3200, "atk":88, "def":48, "exp":5000, "mon":3000, "weaknesses":["light"], "resistances":["shadow","spirit"], "sprite":"guardian", "boss":true}
+    }
     if not records.has(enemy_id):
         return {}
     var enemy: Dictionary = records[enemy_id].duplicate(true)
@@ -69,6 +71,7 @@ static func skill_data(skill_id: String) -> Dictionary:
         "skyward_guard": {"id":"skyward_guard", "name":"Voto do Firmamento", "type":"guard", "element":"light", "cost":22, "power":0.0, "description":"Uma proteção luminosa envolve o grupo."},
         "void_lantern": {"id":"void_lantern", "name":"Lanterna do Vazio", "type":"magic", "element":"shadow", "cost":28, "power":2.5, "description":"Uma chama escura revela a essência do alvo."},
         "memory_drain": {"id":"memory_drain", "name":"Dreno de Memórias", "type":"magic_all", "element":"shadow", "cost":38, "power":2.0, "description":"Uma onda de esquecimento atinge todos os inimigos."}
+    }
     return skills.get(skill_id, {}).duplicate(true)
 
 static func item_data(item_id: String) -> Dictionary:
@@ -86,6 +89,7 @@ static func item_data(item_id: String) -> Dictionary:
         "midori_seed": {"id":"midori_seed", "name":"Semente de Midori", "type":"quest", "price":0, "hp":0, "mp":0, "description":"Uma semente que guarda a memória da floresta."},
         "shiro_bell": {"id":"shiro_bell", "name":"Sino Celestial", "type":"quest", "price":0, "hp":0, "mp":0, "description":"Um sino que ressoa entre os mundos."},
         "kuro_memory": {"id":"kuro_memory", "name":"Fragmento de Memória", "type":"quest", "price":0, "hp":0, "mp":0, "description":"Uma lembrança preservada no vazio."}
+    }
     return items.get(item_id, {}).duplicate(true)
 
 static func shop_stock() -> Array:
