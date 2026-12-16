@@ -10,7 +10,9 @@ func reset() -> void:
     quests = {
         "main_crystal": {"id":"main_crystal", "title":"O Fragmento Desperto", "description":"Converse com Hikari, investigue o fragmento na floresta e purifique o santuário.", "status":"available", "progress":0, "kind":"main"},
         "sacred_herbs": {"id":"sacred_herbs", "title":"Remédio para a Vila", "description":"Encontre três Ervas Sagradas na Floresta dos Espíritos.", "status":"locked", "progress":0, "target":3, "kind":"side"},
-        "chapter_02_tides": {"id":"chapter_02_tides", "title":"Ecos das Marés", "description":"Investigue o Porto de Mizuhama, atravesse as Grutas de Aomi e enfrente Ryujin no Santuário Submerso.", "status":"locked", "progress":0, "target":3, "kind":"main"}
+        "chapter_02_tides": {"id":"chapter_02_tides", "title":"Ecos das Marés", "description":"Investigue o Porto de Mizuhama, atravesse as Grutas de Aomi e enfrente Ryujin no Santuário Submerso.", "status":"locked", "progress":0, "target":3, "kind":"main"},
+        "sea_echoes": {"id":"sea_echoes", "title":"Ecos na Arrebentação", "description":"Derrote três espíritos marinhos que ameaçam os barcos de Mizuhama.", "status":"locked", "progress":0, "target":3, "kind":"side"},
+        "coral_memory": {"id":"coral_memory", "title":"Memórias de Coral", "description":"Recupere dois Fragmentos de Coral Antigo nas Grutas de Aomi.", "status":"locked", "progress":0, "target":2, "kind":"side"}
     }
 
 func start(quest_id: String) -> void:
