@@ -1159,6 +1159,10 @@ func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
         draw_texture_rect_region(sheets[sprite_id], Rect2(roundf(pos.x) - 24, roundf(pos.y) - 62, 48, 64), CharacterSprite.frame_rect(facing, frame))
     elif texture != null:
         draw_texture_rect(texture, Rect2(pos.x - 18, pos.y - 46 - bob, 36, 48), false)
+    elif sprite_id == "nami":
+        draw_colored_polygon(PackedVector2Array([Vector2(pos.x-11,pos.y-34-bob),Vector2(pos.x+11,pos.y-34-bob),Vector2(pos.x+14,pos.y-5),Vector2(pos.x-14,pos.y-5)]), Color(0.20,0.63,0.72))
+        draw_circle(Vector2(pos.x,pos.y-43-bob), 9, Color(0.91,0.75,0.65))
+        draw_colored_polygon(PackedVector2Array([Vector2(pos.x-10,pos.y-46-bob),Vector2(pos.x-5,pos.y-57-bob),Vector2(pos.x+8,pos.y-54-bob),Vector2(pos.x+11,pos.y-43-bob),Vector2(pos.x+4,pos.y-48-bob)]), Color(0.08,0.20,0.28))
     if name != "":
         var plate_width := maxf(38.0, name.length() * 5.5 + 12.0)
         var plate := Rect2(pos.x - plate_width * 0.5, pos.y - 74, plate_width, 13)
@@ -1296,7 +1300,12 @@ func _draw_combat() -> void:
             Vector2(x + 14 * enemy_scale, 164), Vector2(x + 22 * enemy_scale, 169),
             Vector2(x + 14 * enemy_scale, 174), Vector2(x - 14 * enemy_scale, 174)
         ]), Color(0.01, 0.012, 0.025, 0.62))
-        if tex != null:
+        if str(enemy.get("id", "")) == "ryujin":
+            draw_colored_polygon(PackedVector2Array([Vector2(x-48,sprite_y+8),Vector2(x-27,sprite_y-20),Vector2(x-4,sprite_y-31),Vector2(x+26,sprite_y-20),Vector2(x+48,sprite_y+8),Vector2(x+24,sprite_y+27),Vector2(x-28,sprite_y+25)]), Color(0.10,0.48,0.60))
+            draw_colored_polygon(PackedVector2Array([Vector2(x-26,sprite_y-20),Vector2(x-45,sprite_y-43),Vector2(x-12,sprite_y-33)]), Color(0.35,0.76,0.79))
+            draw_colored_polygon(PackedVector2Array([Vector2(x+23,sprite_y-20),Vector2(x+45,sprite_y-43),Vector2(x+12,sprite_y-33)]), Color(0.35,0.76,0.79))
+            draw_circle(Vector2(x+13,sprite_y-4), 3.0, Color(1.0,0.78,0.39))
+        elif tex != null:
             draw_texture_rect(tex, Rect2(Vector2(x, sprite_y) - sprite_size * 0.5, sprite_size), false)
         if i == target_index and int(enemy.hp) > 0 and mode == "combat":
             draw_arc(Vector2(x, 169), 26.0 * enemy_scale, 0.0, TAU, 32, Color(1.0, 0.86, 0.4), 1.5)
