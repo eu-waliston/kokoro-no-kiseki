@@ -1292,6 +1292,32 @@ func _draw_world() -> void:
         _text(Vector2(220,18), "SANTUÁRIO SUBMERSO", 10, Color(0.58,0.88,1.0))
         if not ryujin_defeated:
             _text(Vector2(245,295), "Uma presença desperta nas profundezas...", 8, Color(0.63,0.86,1.0))
+    elif map_id in ["midori_grove", "midori_roots", "shiro_peak", "shiro_observatory", "kuro_wastes", "kuro_abyss"]:
+        _draw_expansion_background(str(world_maps.get_map(map_id).get("theme", "nature")))
+        var region_names := {
+            "midori_grove":"BOSQUE DE MIDORI",
+            "midori_roots":"SANTUÁRIO DAS RAÍZES",
+            "shiro_peak":"MONTANHAS CELESTIAIS",
+            "shiro_observatory":"OBSERVATÓRIO DO FIRMAMENTO",
+            "kuro_wastes":"TERRAS ESQUECIDAS",
+            "kuro_abyss":"ABISMO DO ESQUECIMENTO"
+        }
+        _text(Vector2(220,18), str(region_names.get(map_id, "YAMATSUKUNI")), 10, Color(0.88,0.88,1.0))
+        if map_id == "midori_grove":
+            for point in [Vector2(135,95), Vector2(500,90), Vector2(320,270)]:
+                if inventory.count("midori_seed") < 3:
+                    draw_circle(point, 8, Color(0.40,0.95,0.55,0.25))
+                    draw_circle(point, 3, Color(0.70,1.0,0.65))
+        elif map_id == "shiro_peak":
+            for point in [Vector2(120,180), Vector2(320,85), Vector2(520,180)]:
+                if inventory.count("shiro_bell") < 3:
+                    draw_circle(point, 8, Color(0.75,0.85,1.0,0.25))
+                    draw_circle(point, 3, Color(0.95,0.97,1.0))
+        elif map_id == "kuro_wastes":
+            for point in [Vector2(125,180), Vector2(320,90), Vector2(510,180)]:
+                if inventory.count("kuro_memory") < 3:
+                    draw_circle(point, 8, Color(0.65,0.40,0.95,0.25))
+                    draw_circle(point, 3, Color(0.82,0.70,1.0))
     for site in CampScript.SITES.get(map_id, []):
         draw_circle(site, 10, Color(0.95,0.58,0.30,0.20))
         draw_circle(site, 4, Color(1.0,0.74,0.43))
@@ -1305,6 +1331,39 @@ func _draw_world() -> void:
     if notice != "":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
+
+func _draw_expansion_background(theme: String) -> void:
+    var top := Color(0.035, 0.10, 0.075)
+    var bottom := Color(0.10, 0.22, 0.14)
+    match theme:
+        "nature", "nature_dungeon":
+            top = Color(0.025, 0.12, 0.075)
+            bottom = Color(0.12, 0.28, 0.16)
+        "celestial", "celestial_dungeon":
+            top = Color(0.08, 0.12, 0.25)
+            bottom = Color(0.35, 0.42, 0.58)
+        "shadow", "shadow_dungeon":
+            top = Color(0.035, 0.025, 0.09)
+            bottom = Color(0.18, 0.08, 0.22)
+    for band in range(12):
+        var ratio := float(band) / 11.0
+        draw_rect(Rect2(0, band * 30, 640, 31), top.lerp(bottom, ratio), true)
+    for i in range(7):
+        var x := float(i) * 110.0 - 35.0
+        var sway := sin(visual_time * 0.35 + float(i)) * 5.0
+        if theme.begins_with("nature"):
+            draw_colored_polygon(PackedVector2Array([Vector2(x,210),Vector2(x+45,95+sway),Vector2(x+90,210)]), Color(0.035,0.12,0.085,0.9))
+            draw_rect(Rect2(x+42,185,7,100), Color(0.16,0.10,0.075))
+        elif theme.begins_with("celestial"):
+            draw_colored_polygon(PackedVector2Array([Vector2(x,220),Vector2(x+55,65+sway),Vector2(x+110,220)]), Color(0.22,0.28,0.42,0.85))
+            draw_circle(Vector2(x+55,105+sway), 3, Color(0.9,0.92,1.0,0.8))
+        else:
+            draw_colored_polygon(PackedVector2Array([Vector2(x,225),Vector2(x+50,105+sway),Vector2(x+100,225)]), Color(0.07,0.045,0.12,0.95))
+            draw_circle(Vector2(x+50,150+sway), 2, Color(0.72,0.55,0.95,0.65))
+    for i in range(24):
+        var x := float((i * 83) % 640)
+        var y := float((i * 47) % 300)
+        draw_circle(Vector2(x,y), 1.2, Color(0.85,0.9,1.0,0.22 + 0.12 * sin(visual_time + float(i))))
 
 func _draw_mizuhama_background() -> void:
     for band in range(12):
