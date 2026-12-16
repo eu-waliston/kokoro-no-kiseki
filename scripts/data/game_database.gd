@@ -6,7 +6,7 @@ static func character_data(character_id: String) -> Dictionary:
         "hikari": {"id":"hikari", "name":"Hikari", "role":"Sacerdotisa", "max_hp":98, "max_mp":72, "atk":9, "def":10, "matk":20, "mdef":17, "spd":11, "luk":12, "level":1, "exp":0, "sprite":"hikari", "skills":["mend", "spirit_wave"]},
         "raiden": {"id":"raiden", "name":"Raiden", "role":"Ronin", "max_hp":160, "max_mp":28, "atk":22, "def":18, "matk":5, "mdef":8, "spd":8, "luk":7, "level":2, "exp":45, "sprite":"raiden", "skills":["heavy_strike", "counter_stance"]},
         "yume": {"id":"yume", "name":"Yume", "role":"Kitsune", "max_hp":92, "max_mp":90, "atk":8, "def":9, "matk":23, "mdef":18, "spd":16, "luk":18, "level":2, "exp":45, "sprite":"yume", "skills":["fox_fire", "mend"]},
-        "nami": {"id":"nami", "name":"Nami", "role":"Oráculo das Marés", "max_hp":112, "max_mp":86, "atk":10, "def":12, "matk":22, "mdef":20, "spd":13, "luk":15, "level":5, "exp":0, "sprite":"nami", "skills":["tide_lance", "sea_blessing", "mend"]}
+        "nami": {"id":"nami", "name":"Nami", "role":"Oráculo das Marés", "max_hp":112, "max_mp":86, "atk":10, "def":12, "matk":22, "mdef":20, "spd":13, "luk":15, "level":5, "exp":0, "sprite":"nami", "skills":["tide_lance", "sea_blessing", "storm_call"]}
     }
     if not records.has(character_id):
         return {}
@@ -48,7 +48,8 @@ static func skill_data(skill_id: String) -> Dictionary:
         "counter_stance": {"id":"counter_stance", "name":"Postura de Contra-ataque", "type":"guard", "element":"none", "cost":6, "power":0.0, "description":"Reduz o próximo dano recebido."},
         "fox_fire": {"id":"fox_fire", "name":"Fogo das Raposas", "type":"magic", "element":"fire", "cost":16, "power":2.0, "description":"Chamas ilusórias atingem um inimigo."},
         "tide_lance": {"id":"tide_lance", "name":"Lança da Maré", "type":"magic", "element":"water", "cost":14, "power":1.9, "description":"Concentra água espiritual em um golpe."},
-        "sea_blessing": {"id":"sea_blessing", "name":"Bênção do Oceano", "type":"heal", "element":"water", "cost":18, "power":2.1, "description":"Uma corrente serena restaura as forças do grupo."}
+        "sea_blessing": {"id":"sea_blessing", "name":"Bênção do Oceano", "type":"heal", "element":"water", "cost":18, "power":2.1, "description":"Uma corrente serena restaura as forças do grupo."},
+        "storm_call": {"id":"storm_call", "name":"Chamado da Tempestade", "type":"magic_all", "element":"lightning", "cost":26, "power":1.55, "description":"Invoca relâmpagos contra todos os inimigos."}
     }
     return skills.get(skill_id, {}).duplicate(true)
 
