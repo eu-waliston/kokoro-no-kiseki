@@ -444,12 +444,12 @@ func _handle_world_input(key: int) -> void:
                 _show_notice(loaded.message)
 
 func _interact_world() -> void:
-    if map_id == "midori_grove":
-        _interact_midori_grove()
-    elif map_id == "shiro_peak":
-        _interact_shiro_peak()
-    elif map_id == "kuro_wastes":
-        _interact_kuro_wastes()
+    if map_id == "midori_grove" and _interact_midori_grove():
+        return
+    elif map_id == "shiro_peak" and _interact_shiro_peak():
+        return
+    elif map_id == "kuro_wastes" and _interact_kuro_wastes():
+        return
     if map_id == "aomi_caves" and player_pos.distance_to(Vector2(320, 180)) < 42.0 and not aomi_seal_open:
         _start_dialogue([
             "Runas antigas cercam uma concha negra. A inscrição fala de uma maré que só responde a quem protege o oceano.",
@@ -480,32 +480,41 @@ func _interact_world() -> void:
         return
     _interact_npc(str(npc.id))
 
-func _interact_midori_grove() -> void:
+func _interact_midori_grove() -> bool:
     var points := [Vector2(135, 95), Vector2(500, 90), Vector2(320, 270)]
     for point in points:
         if player_pos.distance_to(point) < 28.0 and inventory.count("midori_seed") < 3:
-            inventory.add("midori_seed")
-            quests.add_progress("chapter_03_midori", 1)
-            _show_notice("Semente de Midori recuperada (%d/3)." % inventory.count("midori_seed"))
-            return
+            if inventory.add("midori_seed"):
+                quests.add_progress("chapter_03_midori", 1)
+                _show_notice("Semente de Midori recuperado (%d/3)." % inventory.count("midori_seed"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
 
-func _interact_shiro_peak() -> void:
+func _interact_shiro_peak() -> bool:
     var points := [Vector2(120, 180), Vector2(320, 85), Vector2(520, 180)]
     for point in points:
         if player_pos.distance_to(point) < 28.0 and inventory.count("shiro_bell") < 3:
-            inventory.add("shiro_bell")
-            quests.add_progress("chapter_04_shiro", 1)
-            _show_notice("Sino Celestial recuperado (%d/3)." % inventory.count("shiro_bell"))
-            return
+            if inventory.add("shiro_bell"):
+                quests.add_progress("chapter_04_shiro", 1)
+                _show_notice("Sino Celestial recuperado (%d/3)." % inventory.count("shiro_bell"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
 
-func _interact_kuro_wastes() -> void:
+func _interact_kuro_wastes() -> bool:
     var points := [Vector2(125, 180), Vector2(320, 90), Vector2(510, 180)]
     for point in points:
         if player_pos.distance_to(point) < 28.0 and inventory.count("kuro_memory") < 3:
-            inventory.add("kuro_memory")
-            quests.add_progress("chapter_05_kuro", 1)
-            _show_notice("Memória recuperada (%d/3)." % inventory.count("kuro_memory"))
-            return
+            if inventory.add("kuro_memory"):
+                quests.add_progress("chapter_05_kuro", 1)
+                _show_notice("Memória recuperado (%d/3)." % inventory.count("kuro_memory"))
+            else:
+                _show_notice("Inventário cheio.")
+            return true
+    return false
 
 func _nearest_npc() -> Dictionary:
     var npcs := _get_npcs()
