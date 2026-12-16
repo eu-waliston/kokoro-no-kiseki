@@ -49,7 +49,8 @@ var shop_stock: Array = []
 var selected_shop_item := 0
 var battle_reward := {}
 var player_sprite: Texture2D
-var akira_directional_sheet: Texture2D
+var sheets: Dictionary = {}
+var props: Dictionary = {}
 var player_is_moving := false
 var player_animation_time := 0.0
 var textures: Dictionary = {}
@@ -83,8 +84,17 @@ func _load_assets() -> void:
     backgrounds["shrine"] = load("res://assets/backgrounds/shrine.png")
     for sprite_id in ["akira", "hikari", "raiden", "yume", "oni", "wisp", "guardian", "elder", "merchant"]:
         textures[sprite_id] = load("res://assets/sprites/%s.png" % sprite_id)
-    if ResourceLoader.exists("res://assets/sprites/akira_directional.png"):
-        akira_directional_sheet = load("res://assets/sprites/akira_directional.png") as Texture2D
+    for sprite_id in ["akira", "hikari", "raiden", "yume", "elder", "merchant"]:
+        var path := "res://assets/sprites/%s_directional.png" % sprite_id
+        if ResourceLoader.exists(path):
+            sheets[sprite_id] = load(path)
+
+    var index = JSON.parse_string(FileAccess.get_file_as_string("res://assets/props/index.json"))
+    if index is Dictionary:
+        for id in index:
+            props[id] = []
+            for p in index[id]:
+                props[id].append({"tex": load("res://assets/props/" + p[0]), "pos": Vector2(p[1], p[2]), "y": float(p[3])})
 
 func _process(delta: float) -> void:
     visual_time += delta
@@ -146,16 +156,18 @@ func _update_world(delta: float) -> void:
 func _is_blocked(pos: Vector2) -> bool:
     if pos.x < 12 or pos.x > 628 or pos.y < 25 or pos.y > 344:
         return true
-    if map_id == "village":
-        if Rect2(21, 24, 85, 58).has_point(pos) or Rect2(212, 20, 67, 70).has_point(pos) or Rect2(242, 108, 60, 55).has_point(pos):
+    var obstacles := {
+        "village": [Rect2(30, 80, 110, 60), Rect2(480, 80, 110, 60), Rect2(60, 250, 110, 60), Rect2(496, 262, 108, 60), Rect2(311, 76, 10, 10), Rect2(371, 76, 10, 10), Rect2(219, 90, 12, 14), Rect2(424, 105, 12, 14), Rect2(209, 290, 12, 14), Rect2(614, 65, 12, 14), Rect2(-1, 180, 12, 14), Rect2(49, 135, 6, 8), Rect2(567, 123, 6, 8), Rect2(445, 247, 6, 8)],
+        "forest": [Rect2(0, 0, 640, 48), Rect2(566, 142, 10, 10), Rect2(626, 142, 10, 10), Rect2(29, 100, 12, 14), Rect2(194, 120, 12, 14), Rect2(64, 290, 12, 14), Rect2(164, 320, 12, 14), Rect2(394, 290, 12, 14), Rect2(474, 325, 12, 14), Rect2(579, 280, 12, 14), Rect2(309, 105, 12, 14)],
+        "shrine": [Rect2(0, 0, 640, 62), Rect2(548, 118, 92, 124), Rect2(88, 96, 24, 16), Rect2(88, 276, 24, 16), Rect2(238, 96, 24, 16), Rect2(238, 276, 24, 16), Rect2(378, 96, 24, 16), Rect2(378, 276, 24, 16), Rect2(488, 96, 24, 16), Rect2(488, 276, 24, 16)],
+    }
+    # O personagem ocupa uma área nos pés, não apenas um ponto.
+    var feet := Rect2(pos.x - 8, pos.y - 8, 16, 10)
+    for area in obstacles.get(map_id, []):
+        if area.intersects(feet):
             return true
-        if Rect2(150, 12, 45, 62).has_point(pos):
-            return true
-    elif map_id == "forest":
-        if Rect2(5, 5, 45, 40).has_point(pos) or Rect2(255, 8, 53, 43).has_point(pos):
-            return true
-    elif map_id == "shrine":
-        if Rect2(34, 20, 24, 115).has_point(pos) or Rect2(280, 20, 24, 115).has_point(pos):
+    for npc in _get_npcs():
+        if Rect2(npc.pos.x - 14, npc.pos.y - 10, 28, 12).intersects(feet):
             return true
     return false
 
@@ -788,6 +800,8 @@ func _restore_game(data: Dictionary) -> void:
     for point in data.get("collected_herbs", []):
         collected_herbs.append(Vector2(float(point.get("x", 0)), float(point.get("y", 0))))
     play_time = float(data.get("play_time", 0.0))
+    if _is_blocked(player_pos):
+        player_pos = {"village": Vector2(320, 245), "forest": Vector2(35, 180), "shrine": Vector2(75, 180)}.get(map_id, player_pos)
     _play_music(map_id if map_id != "shrine" else "boss")
 
 func _show_notice(message: String) -> void:
@@ -883,11 +897,7 @@ func _draw_world() -> void:
     var bg: Texture2D = backgrounds.get(map_id)
     if bg != null:
         draw_texture_rect(bg, Rect2(0,0,640,360), false)
-    VisualFX.draw_world_ambience(self, map_id, visual_time)
     if map_id == "village":
-        _draw_entity(Vector2(335,192), "hikari", "Hikari")
-        _draw_entity(Vector2(190,127), "elder", "Ancião")
-        _draw_entity(Vector2(454,240), "merchant", "Mercador")
         _text(Vector2(250,18), "VILA DE SAKURA", 10, Color(1.0,0.87,0.67))
         _text(Vector2(579,160), "FLORESTA →", 8, Color(0.98,0.88,0.66))
     elif map_id == "forest":
@@ -900,16 +910,28 @@ func _draw_world() -> void:
         _text(Vector2(230,18), "FLORESTA DOS ESPÍRITOS", 10, Color(0.85,1.0,0.84))
         if crystal_found: _text(Vector2(540,160), "SANTUÁRIO →", 8, Color(1.0,0.84,0.66))
     elif map_id == "shrine":
-        if not raiden_recruited:
-            _draw_entity(Vector2(178,145), "raiden", "Raiden")
         _text(Vector2(245,18), "SANTUÁRIO ANTIGO", 10, Color(0.92,0.82,1.0))
         if not boss_defeated:
             _text(Vector2(270,295), "O guardião aguarda no altar...", 9, Color(0.93,0.75,1.0))
-    _draw_entity(player_pos, "akira", "")
+    _draw_sorted()
+    VisualFX.draw_world_ambience(self, map_id, visual_time)
     _draw_hud()
     if notice != "":
         _panel(Rect2(140, 84, 360, 30), Color(0.04,0.05,0.09,0.94), Color(0.88,0.72,0.46))
         _text(Vector2(152,104), notice, 10, Color(1.0,0.9,0.72))
+
+func _draw_sorted() -> void:
+    # Quem tem a base mais baixa na tela é desenhado por último (na frente).
+    var items: Array = props.get(map_id, []).duplicate()
+    for npc in _get_npcs():
+        items.append({"y": npc.pos.y, "npc": npc})
+    items.append({"y": player_pos.y, "npc": {"pos": player_pos, "sprite": "akira", "name": ""}})
+    items.sort_custom(func(a, b): return a.y < b.y)
+    for item in items:
+        if item.has("tex"):
+            draw_texture(item.tex, item.pos)
+        else:
+            _draw_entity(item.npc.pos, item.npc.sprite, item.npc.name)
 
 func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
     var texture: Texture2D = textures.get(sprite_id)
@@ -919,27 +941,29 @@ func _draw_entity(pos: Vector2, sprite_id: String, name: String) -> void:
         Vector2(pos.x + 7, pos.y - 4), Vector2(pos.x + 12, pos.y - 1),
         Vector2(pos.x + 7, pos.y + 1), Vector2(pos.x - 7, pos.y + 1)
     ]), Color(0.015, 0.02, 0.035, 0.48))
-    if sprite_id == "akira" and akira_directional_sheet != null:
+    if sheets.has(sprite_id):
+        var is_player := name == ""
+        var facing := player_facing
         var frame := CharacterSprite.animation_frame(player_animation_time, player_is_moving, 8.0)
-        var source_rect: Rect2 = CharacterSprite.frame_rect(player_facing, frame)
-        draw_texture_rect_region(
-            akira_directional_sheet,
-            Rect2(pos.x - 21, pos.y - 56 - bob, 42, 56),
-            source_rect,
-            Color.WHITE,
-            false,
-            true
-        )
+        if not is_player:
+            # NPCs se viram para o jogador quando ele está por perto
+            var to_player := player_pos - pos
+            facing = "down"
+            if to_player.length() < 60.0:
+                if absf(to_player.x) > absf(to_player.y):
+                    facing = "right" if to_player.x > 0 else "left"
+                elif to_player.y < 0:
+                    facing = "up"
+            frame = 0
+        draw_texture_rect_region(sheets[sprite_id], Rect2(roundf(pos.x) - 24, roundf(pos.y) - 62, 48, 64), CharacterSprite.frame_rect(facing, frame))
     elif texture != null:
         draw_texture_rect(texture, Rect2(pos.x - 18, pos.y - 46 - bob, 36, 48), false)
     if name != "":
         var plate_width := maxf(38.0, name.length() * 5.5 + 12.0)
-        var plate := Rect2(pos.x - plate_width * 0.5, pos.y - 58 - bob, plate_width, 13)
+        var plate := Rect2(pos.x - plate_width * 0.5, pos.y - 74, plate_width, 13)
         draw_rect(plate, Color(0.025, 0.035, 0.06, 0.88), true)
         draw_rect(Rect2(plate.position, Vector2(plate.size.x, 1)), Color(0.89, 0.70, 0.48, 0.72), true)
         _text(Vector2(plate.position.x + 5, plate.position.y + 10), name, 7, Color(1.0, 0.94, 0.83))
-    elif sprite_id == "akira":
-        draw_circle(Vector2(pos.x, pos.y - 40 - bob), 1.5, Color(1.0, 0.86, 0.63, 0.65))
 
 func _draw_hud() -> void:
     _panel(Rect2(8, 8, 218, 70), Color(0.025, 0.035, 0.065, 0.93), Color(0.78, 0.61, 0.43))
@@ -978,7 +1002,7 @@ func _draw_dialogue() -> void:
     draw_rect(Rect2(34, 250, 66, 80), Color(0.10, 0.075, 0.10, 0.95), true)
     draw_rect(Rect2(34, 250, 66, 80), Color(0.72, 0.50, 0.43, 0.82), false, 1.0)
     if portrait != null:
-        draw_texture_rect(portrait, Rect2(45, 260, 44, 58), false)
+        draw_texture_rect(portrait, Rect2(43, 258, 48, 64), false)
     _text(Vector2(112, 261), speaker, 8, Color(1.0, 0.79, 0.58))
     if dialogue_index < dialogue_lines.size():
         var line := dialogue_lines[dialogue_index]
@@ -1045,15 +1069,8 @@ func _draw_combat() -> void:
             Vector2(x - 17, 178), Vector2(x - 11, 173), Vector2(x + 11, 173),
             Vector2(x + 17, 178), Vector2(x + 11, 182), Vector2(x - 11, 182)
         ]), Color(0.01, 0.015, 0.03, 0.52))
-        if sprite_id == "akira" and akira_directional_sheet != null:
-            draw_texture_rect_region(
-                akira_directional_sheet,
-                Rect2(x - 21, y - 54, 42, 56),
-                CharacterSprite.frame_rect("right", 0),
-                Color.WHITE,
-                false,
-                true
-            )
+        if sheets.has(sprite_id):
+            draw_texture_rect_region(sheets[sprite_id], Rect2(x - 24, roundf(y) - 62, 48, 64), CharacterSprite.frame_rect("right", 0))
         elif portrait != null:
             draw_texture_rect(portrait, Rect2(x - 21, y - 54, 42, 56), false)
         if i == combat.turn_index and mode == "combat":
