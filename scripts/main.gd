@@ -536,7 +536,9 @@ func _interact_npc(npc_id: String) -> void:
             shop_stock = Database.shop_stock()
             selected_shop_item = 0
         "nami":
-            if not nami_recruited:
+            if ryujin_defeated and chapter_system.current_id == "chapter_02":
+                _start_dialogue(["O segundo cristal despertou, mas uma voz antiga chama do Bosque de Midori.", "As raízes estão adoecendo. Se o terceiro cristal cair, a fronteira espiritual ficará vulnerável."], "chapter3_launch")
+            elif not nami_recruited:
                 _start_dialogue([
                     "Meu nome é Nami. Sou guardiã das correntes de Mizuhama. As marés começaram a recuar sem motivo, e os pescadores desapareceram.",
                     "As Grutas de Aomi escondem a origem dessa perturbação. Posso guiá-los, mas não enfrentarei aquilo sozinha.",
@@ -544,6 +546,21 @@ func _interact_npc(npc_id: String) -> void:
                 ], "nami_recruit")
             else:
                 _start_dialogue(["As correntes estão inquietas. O chamado vem das profundezas."], "none")
+        "sora":
+            if not party.any(func(member): return str(member.get("id", "")) == "sora"):
+                _start_dialogue(["Sou Sora, guardião do Bosque de Midori. As raízes perderam sua memória e os espíritos estão se voltando uns contra os outros.", "Encontrem as três sementes antigas. Eu os guiarei até a Raiz Ancestral."], "sora_recruit")
+            else:
+                _start_dialogue(["A floresta se lembra de cada passo. As sementes apontam o caminho para a dungeon."], "none")
+        "ren":
+            if not party.any(func(member): return str(member.get("id", "")) == "ren"):
+                _start_dialogue(["Sou Ren, monge do último observatório. O Cristal Shiro guarda a verdade sobre os cinco guardiões.", "Acompanhem-me. Não permitirei que a história seja apagada novamente."], "ren_recruit")
+            else:
+                _start_dialogue(["Os sinos celestes precisam ressoar juntos. Só então o observatório se abrirá."], "none")
+        "mio":
+            if not party.any(func(member): return str(member.get("id", "")) == "mio"):
+                _start_dialogue(["Meu nome é Mio... ou era. As Terras Esquecidas levaram quase tudo que eu fui.", "Se recuperarem três fragmentos de memória, lembrarei como alcançar o coração do abismo."], "mio_recruit")
+            else:
+                _start_dialogue(["Kage-no-Kami não é apenas uma sombra. Há uma história inteira escondida dentro dele."], "none")
         "harbormaster":
             _interact_harbormaster()
         "raiden":
