@@ -3,6 +3,9 @@ extends RefCounted
 
 const Database = preload("res://scripts/data/game_database.gd")
 
+const BOSS_ENRAGE_CHANCE := 0.25
+const BOSS_ENRAGE_MULTIPLIER := 1.35
+
 var party: Array = []
 var enemies: Array = []
 var turn_index: int = 0
@@ -212,8 +215,8 @@ func _enemy_phase() -> void:
         var damage: int = maxi(1, int(raw_damage * randf_range(0.92, 1.08)))
         if bool(guarded.get(str(target.id), false)):
             damage = max(1, int(damage * 0.4))
-        if bool(enemy.get("boss", false)) and int(enemy.hp) < int(enemy.max_hp) / 2 and randf() < 0.25:
-            damage = int(damage * 1.35)
+        if bool(enemy.get("boss", false)) and int(enemy.hp) < int(enemy.max_hp) / 2 and randf() < BOSS_ENRAGE_CHANCE:
+            damage = int(damage * BOSS_ENRAGE_MULTIPLIER)
             _add_log("%s concentra energia sombria!" % enemy.name)
         _record("party", target_index, -mini(damage, int(target.hp)), true)
         target.hp = max(0, int(target.hp) - damage)
