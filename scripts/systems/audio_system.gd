@@ -47,9 +47,8 @@ func _process(_delta: float) -> void:
         return
     var frames := _playback.get_frames_available()
     for _i in range(frames):
-        _playback.push_frame(Vector2(_render_sample(), _last_sample))
-
-var _last_sample := 0.0
+        var sample := _render_sample()
+        _playback.push_frame(Vector2(sample, sample))
 
 func _render_sample() -> float:
     var pattern: Array = PATTERNS.get(theme_id, PATTERNS.title)
@@ -71,8 +70,7 @@ func _render_sample() -> float:
     _music_time += 1.0 / float(SAMPLE_RATE)
     if _music_time >= beat_duration * float(pattern.size()):
         _music_time = 0.0
-    _last_sample = clampf(sample, -0.8, 0.8)
-    return _last_sample
+    return clampf(sample, -0.8, 0.8)
 
 func set_theme(value: String) -> bool:
     if not THEMES.has(value):
