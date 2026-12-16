@@ -252,7 +252,8 @@ func _physical_damage(actor: Dictionary, target: Dictionary, multiplier: float) 
     return max(1, int(raw * randf_range(0.9, 1.1)))
 
 func _magic_damage(actor: Dictionary, target: Dictionary, multiplier: float, element: String) -> int:
-    var raw := float(actor.matk) * multiplier - float(target.get("mdef", 0)) * 0.35
+    var magic_defense := float(target.get("mdef", float(target.get("def", 0)) * 0.7))
+    var raw := float(actor.matk) * multiplier - magic_defense * 0.35
     var damage: int = maxi(1, int(raw * randf_range(0.92, 1.08)))
     if element in target.get("weaknesses", []):
         damage = int(damage * 1.5)
