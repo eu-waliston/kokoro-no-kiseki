@@ -714,7 +714,7 @@ func _finish_dialogue() -> void:
             _show_notice("Capítulo III iniciado: Vozes da Floresta.")
         "sora_recruit":
             if not _has_party_member("sora"):
-                party.append(Database.character_data("sora"))
+                party.insert(mini(2, party.size()), Database.character_data("sora"))
             _show_notice("Sora entrou para o grupo.")
         "chapter4_launch":
             chapter_system.advance_to("chapter_04")
@@ -729,7 +729,7 @@ func _finish_dialogue() -> void:
             _show_notice("Capítulo IV iniciado: O Último Guardião.")
         "ren_recruit":
             if not _has_party_member("ren"):
-                party.append(Database.character_data("ren"))
+                party.insert(mini(2, party.size()), Database.character_data("ren"))
             _show_notice("Ren entrou para o grupo.")
         "chapter5_launch":
             chapter_system.advance_to("chapter_05")
@@ -744,7 +744,7 @@ func _finish_dialogue() -> void:
             _show_notice("Capítulo V iniciado: O Coração Esquecido.")
         "mio_recruit":
             if not _has_party_member("mio"):
-                party.append(Database.character_data("mio"))
+                party.insert(mini(2, party.size()), Database.character_data("mio"))
             _show_notice("Mio entrou para o grupo.")
         "crystal_found":
             world_events.mark_triggered("forest_crystal")
