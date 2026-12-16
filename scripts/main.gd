@@ -652,6 +652,50 @@ func _finish_dialogue() -> void:
             inventory.add("ocean_robe")
             inventory.add("ryujin_scale")
             _show_notice("Missão concluída! Manto das Profundezas e Escama de Ryujin recebidos.")
+        "chapter3_launch":
+            chapter_system.advance_to("chapter_03")
+            quests.unlock("chapter_03_midori")
+            quests.start("chapter_03_midori")
+            _change_map("midori_grove", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO III — VOZES DA FLORESTA", "O Bosque de Midori sussurra nomes que ninguém lembra. Sora aguarda entre as raízes."], "chapter3_arrival")
+            return
+        "chapter3_arrival":
+            mode = "world"
+            _show_notice("Capítulo III iniciado: Vozes da Floresta.")
+        "sora_recruit":
+            if not party.any(func(member): return str(member.get("id", "")) == "sora"):
+                party.append(Database.character_data("sora"))
+            _show_notice("Sora entrou para o grupo.")
+        "chapter4_launch":
+            chapter_system.advance_to("chapter_04")
+            quests.complete("chapter_03_midori")
+            quests.unlock("chapter_04_shiro")
+            quests.start("chapter_04_shiro")
+            _change_map("shiro_peak", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO IV — O ÚLTIMO GUARDIÃO", "Acima das nuvens, o observatório preserva a memória dos cinco guardiões."], "chapter4_arrival")
+            return
+        "chapter4_arrival":
+            mode = "world"
+            _show_notice("Capítulo IV iniciado: O Último Guardião.")
+        "ren_recruit":
+            if not party.any(func(member): return str(member.get("id", "")) == "ren"):
+                party.append(Database.character_data("ren"))
+            _show_notice("Ren entrou para o grupo.")
+        "chapter5_launch":
+            chapter_system.advance_to("chapter_05")
+            quests.complete("chapter_04_shiro")
+            quests.unlock("chapter_05_kuro")
+            quests.start("chapter_05_kuro")
+            _change_map("kuro_wastes", Vector2(320, 220))
+            _start_dialogue(["CAPÍTULO V — O CORAÇÃO ESQUECIDO", "As Terras Esquecidas não aparecem em nenhum mapa. Cada passo apaga uma lembrança."], "chapter5_arrival")
+            return
+        "chapter5_arrival":
+            mode = "world"
+            _show_notice("Capítulo V iniciado: O Coração Esquecido.")
+        "mio_recruit":
+            if not party.any(func(member): return str(member.get("id", "")) == "mio"):
+                party.append(Database.character_data("mio"))
+            _show_notice("Mio entrou para o grupo.")
         "crystal_found":
             world_events.mark_triggered("forest_crystal")
             crystal_found = true
