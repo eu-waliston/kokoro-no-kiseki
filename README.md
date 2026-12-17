@@ -157,3 +157,8 @@ godot --headless --path . --script tests/chapter_expansion_test.gd
 godot --headless --path . --script tests/smoke_test.gd
 godot --headless --path . --script tests/big_fix_regression_test.gd
 ```
+
+
+## Direção de arte e assets
+
+O pipeline visual, inventário dos assets existentes, especificações de spritesheets e ordem de produção por capítulo estão documentados em [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md). O primeiro pacote visual planejado cobre Porto de Mizuhama, Grutas de Aomi, Santuário Submerso, Nami e Ryujin.
