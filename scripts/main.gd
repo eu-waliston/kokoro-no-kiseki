@@ -1464,6 +1464,27 @@ func _draw_expansion_background(theme: String) -> void:
         else:
             draw_colored_polygon(PackedVector2Array([Vector2(x,225),Vector2(x+50,105+sway),Vector2(x+100,225)]), Color(0.07,0.045,0.12,0.95))
             draw_circle(Vector2(x+50,150+sway), 2, Color(0.72,0.55,0.95,0.65))
+    if theme.begins_with("nature"):
+        for i in range(9):
+            var root_x := float(28 + i * 74)
+            var root_y := 250.0 + sin(visual_time * 0.4 + float(i)) * 7.0
+            draw_line(Vector2(root_x, 360), Vector2(root_x + 18, root_y), Color(0.22, 0.42, 0.22, 0.62), 5.0)
+            draw_circle(Vector2(root_x + 18, root_y), 13, Color(0.20, 0.48, 0.25, 0.42))
+            draw_circle(Vector2(root_x + 18, root_y), 5, Color(0.48, 0.76, 0.34, 0.35))
+    elif theme.begins_with("celestial"):
+        draw_circle(Vector2(500, 74), 43, Color(0.72, 0.84, 1.0, 0.045))
+        draw_arc(Vector2(500, 74), 53, visual_time * 0.08, visual_time * 0.08 + TAU * 0.82, 72, Color(0.80, 0.88, 1.0, 0.36), 1.5)
+        draw_arc(Vector2(500, 74), 64, -visual_time * 0.05, -visual_time * 0.05 + TAU * 0.72, 72, Color(0.65, 0.77, 1.0, 0.22), 1.0)
+        for i in range(5):
+            var peak_x := 40.0 + float(i) * 145.0
+            draw_colored_polygon(PackedVector2Array([Vector2(peak_x, 250), Vector2(peak_x + 42, 165), Vector2(peak_x + 84, 250)]), Color(0.52, 0.62, 0.78, 0.30))
+    else:
+        for i in range(7):
+            var rift_x := 55.0 + float(i) * 88.0
+            var rift_y := 135.0 + sin(visual_time * 0.7 + float(i)) * 24.0
+            draw_line(Vector2(rift_x - 12, rift_y - 22), Vector2(rift_x + 8, rift_y + 8), Color(0.76, 0.35, 0.92, 0.24), 2.0)
+            draw_line(Vector2(rift_x + 8, rift_y + 8), Vector2(rift_x - 5, rift_y + 28), Color(0.48, 0.25, 0.75, 0.30), 1.5)
+            draw_circle(Vector2(rift_x, rift_y), 16, Color(0.56, 0.22, 0.78, 0.045))
     for i in range(24):
         var x := float((i * 83) % 640)
         var y := float((i * 47) % 300)
