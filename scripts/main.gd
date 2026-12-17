@@ -38,6 +38,7 @@ var party: Array = []
 var mode := "title"
 var menu_page := "pause"
 var menu_index := 0
+var world_map_index := 0
 var title_index := 0
 var selected_save_slot := 1
 var combat_index := 0
@@ -319,6 +320,7 @@ func _unhandled_input(event: InputEvent) -> void:
     match mode:
         "title": _handle_title_input(key)
         "world": _handle_world_input(key)
+        "world_map": _handle_world_map_input(key)
         "dialogue": _handle_dialogue_input(key)
         "menu": _handle_menu_input(key)
         "combat": _handle_combat_input(key)
@@ -404,6 +406,9 @@ func _handle_world_input(key: int) -> void:
             mode = "menu"
             menu_page = "inventory"
             menu_index = 0
+        KEY_M:
+            mode = "world_map"
+            world_map_index = _world_map_current_index()
         KEY_Q:
             mode = "menu"
             menu_page = "quests"
@@ -436,6 +441,84 @@ func _handle_world_input(key: int) -> void:
                 _show_notice("Campanha carregada.")
             else:
                 _show_notice(loaded.message)
+
+const WORLD_DESTINATIONS := [
+    {"id":"sakura","name":"Sakura","subtitle":"Reino do Despertar","map":"village","chapter":"","pos":Vector2(105,178),"color":Color(0.96,0.66,0.72)},
+    {"id":"mizuhama","name":"Mizuhama","subtitle":"Reino das Marés","map":"mizuhama","chapter":"chapter_02_tides","pos":Vector2(245,92),"color":Color(0.40,0.78,0.94)},
+    {"id":"midori","name":"Midori","subtitle":"Reino das Raízes","map":"midori_grove","chapter":"chapter_03_midori","pos":Vector2(380,155),"color":Color(0.45,0.84,0.52)},
+    {"id":"shiro","name":"Shiro","subtitle":"Reino Celestial","map":"shiro_peak","chapter":"chapter_04_shiro","pos":Vector2(500,78),"color":Color(0.76,0.84,1.0)},
+    {"id":"kuro","name":"Kuro","subtitle":"Reino Esquecido","map":"kuro_wastes","chapter":"chapter_05_kuro","pos":Vector2(520,260),"color":Color(0.75,0.52,0.88)}
+]
+
+func _world_map_current_index() -> int:
+    for i in range(WORLD_DESTINATIONS.size()):
+        var destination: Dictionary = WORLD_DESTINATIONS[i]
+        if map_id == str(destination.map) or (str(destination.id) == "mizuhama" and map_id in ["aomi_caves", "undersea_shrine"]) or (str(destination.id) == "midori" and map_id == "midori_roots") or (str(destination.id) == "shiro" and map_id == "shiro_observatory") or (str(destination.id) == "kuro" and map_id == "kuro_abyss"):
+            return i
+    return 0
+
+func _world_region_unlocked(destination: Dictionary) -> bool:
+    var chapter_id := str(destination.get("chapter", ""))
+    if chapter_id.is_empty():
+        return true
+    var quest: Dictionary = quests.quests.get(chapter_id, {})
+    return str(quest.get("status", "locked")) in ["available", "active", "completed"] or chapter_system.current_id == chapter_id
+
+func _handle_world_map_input(key: int) -> void:
+    if key == KEY_ESCAPE or key == KEY_M:
+        mode = "world"
+    elif key == KEY_LEFT or key == KEY_A or key == KEY_UP or key == KEY_W:
+        world_map_index = posmod(world_map_index - 1, WORLD_DESTINATIONS.size())
+    elif key == KEY_RIGHT or key == KEY_D or key == KEY_DOWN or key == KEY_S:
+        world_map_index = posmod(world_map_index + 1, WORLD_DESTINATIONS.size())
+    elif key == KEY_ENTER or key == KEY_SPACE:
+        var destination: Dictionary = WORLD_DESTINATIONS[world_map_index]
+        if not _world_region_unlocked(destination):
+            _show_notice("Este reino ainda não foi revelado pelas missões.")
+            return
+        var target := str(destination.map)
+        if target == map_id:
+            mode = "world"
+            return
+        _change_map(target, Vector2(320, 245) if target == "village" else Vector2(48, 180))
+        mode = "world"
+        _show_notice("Viagem iniciada: %s." % str(destination.name))
+
+func _draw_world_map() -> void:
+    draw_rect(Rect2(0, 0, 640, 360), Color(0.025, 0.045, 0.085), true)
+    for y in range(0, 360, 24):
+        draw_line(Vector2(0, y), Vector2(640, y + 18), Color(0.22, 0.42, 0.52, 0.10), 1.0)
+    _text(Vector2(24, 28), "YAMATSUKUNI", 19, Color(0.96, 0.84, 0.66))
+    _text(Vector2(25, 46), "MAPA-MÚNDI  •  ROTAS ENTRE OS CINCO REINOS", 8, Color(0.65, 0.78, 0.86))
+    var route_points := PackedVector2Array()
+    for destination in WORLD_DESTINATIONS:
+        route_points.append(destination.pos)
+    for i in range(route_points.size() - 1):
+        draw_line(route_points[i], route_points[i + 1], Color(0.66, 0.70, 0.67, 0.42), 2.0)
+        var mid := (route_points[i] + route_points[i + 1]) * 0.5
+        draw_circle(mid, 2.0, Color(0.95, 0.80, 0.55, 0.65))
+    for i in range(WORLD_DESTINATIONS.size()):
+        var destination: Dictionary = WORLD_DESTINATIONS[i]
+        var unlocked := _world_region_unlocked(destination)
+        var point: Vector2 = destination.pos
+        var color: Color = destination.color if unlocked else Color(0.28, 0.32, 0.40)
+        var selected := i == world_map_index
+        draw_circle(point, 34 if selected else 27, Color(color.r, color.g, color.b, 0.10))
+        draw_circle(point, 23 if selected else 18, Color(0.025, 0.055, 0.09, 0.95))
+        draw_arc(point, 22 if selected else 18, 0.0, TAU, 40, color, 2.0 if selected else 1.0)
+        if not unlocked:
+            draw_line(point + Vector2(-5, -5), point + Vector2(5, 5), color, 2.0)
+            draw_line(point + Vector2(5, -5), point + Vector2(-5, 5), color, 2.0)
+        else:
+            draw_circle(point, 5, color)
+            draw_circle(point, 2, Color(1.0, 0.95, 0.82))
+        _text(point + Vector2(-26, 42), str(destination.name), 9, color)
+    var selected_destination: Dictionary = WORLD_DESTINATIONS[world_map_index]
+    var unlocked_selected := _world_region_unlocked(selected_destination)
+    _panel(Rect2(18, 286, 604, 54), Color(0.025, 0.045, 0.08, 0.96), Color(0.66, 0.58, 0.43))
+    _text(Vector2(30, 304), str(selected_destination.name) + "  •  " + str(selected_destination.subtitle), 10, selected_destination.color)
+    _text(Vector2(30, 322), "ENTER: viajar" if unlocked_selected else "REGIÃO SELADA  •  avance nas missões para revelar esta rota", 8, Color(0.84, 0.86, 0.90))
+    _text(Vector2(30, 350), "A/D ou SETAS: selecionar     M/ESC: voltar", 8, Color(0.66, 0.74, 0.82))
 
 func _interact_world() -> void:
     if map_id == "midori_grove" and _interact_midori_grove():
@@ -1208,6 +1291,7 @@ func _draw() -> void:
     match mode:
         "title": _draw_title()
         "world": _draw_world()
+        "world_map": _draw_world_map()
         "dialogue":
             _draw_world()
             _draw_dialogue()
