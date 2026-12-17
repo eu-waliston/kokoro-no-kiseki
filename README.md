@@ -162,3 +162,8 @@ godot --headless --path . --script tests/big_fix_regression_test.gd
 ## Direção de arte e assets
 
 O pipeline visual, inventário dos assets existentes, especificações de spritesheets e ordem de produção por capítulo estão documentados em [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md). O primeiro pacote visual planejado cobre Porto de Mizuhama, Grutas de Aomi, Santuário Submerso, Nami e Ryujin.
+
+
+## Mapa-múndi e viagem entre reinos
+
+Pressione **M** durante a exploração para abrir o mapa de Yamatsukuni. As regiões são reveladas conforme as missões principais avançam; use WASD/setas e Enter para viajar. Consulte [docs/WORLD_MAP_AND_TRAVEL.md](docs/WORLD_MAP_AND_TRAVEL.md) para regras de desbloqueio e backlog de sprites.
